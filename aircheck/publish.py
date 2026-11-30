@@ -38,7 +38,9 @@ def map_points(result: Dict) -> Dict:
         if corr is not None:
             desc += f"Corrected forecast for tomorrow: {corr} µg/m³ (raw Copernicus forecast: {tom if tom is not None else 'n/a'}). "
         else:
-            desc += f"Forecast for tomorrow: {tom if tom is not None else 'n/a'} µg/m³. "
+            note = s["forecast"].get("correction_note")
+            desc += (f"Raw Copernicus forecast for tomorrow: {tom if tom is not None else 'n/a'} µg/m³"
+                     + (f" ({note}). " if note else ". "))
         if hc.get("n"):
             desc += (f"Typical error in the hold-out year: corrected {hc['rmse_fc']}, raw {hr['rmse_fc']}, "
                      f"rule 'tomorrow = today' {hc['rmse_pers']} µg/m³.")

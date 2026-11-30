@@ -49,8 +49,8 @@ def _fc(sid: str, days: pd.DatetimeIndex, salt: int) -> np.ndarray:
 class FakeSources(pipeline.Sources):
     """Atrapa źródeł: te same metody co Sources, bez sieci. `today` przesuwa się między przebiegami."""
 
-    def __init__(self, today: dt.date, stale: bool = False):
-        self.today, self.stale = today, stale
+    def __init__(self, today: dt.date, stale: bool = False, late: tuple = ()):
+        self.today, self.stale, self.late = today, stale, late      # late: stacje z pomiarami opóźnionymi o 3 dni
 
     def _obs(self, sid: str, a: str, b: str) -> pd.DataFrame:
         days = pd.date_range(a, b)
@@ -64,7 +64,7 @@ class FakeSources(pipeline.Sources):
         return self._obs(st["id"], "2022-01-01", "2025-12-31")
 
     def obs_utd(self, st):
-        last = self.today - dt.timedelta(days=30 if self.stale else 1)
+        last = self.today - dt.timedelta(days=30 if self.stale else 3 if st["id"] in self.late else 1)
         return self._obs(st["id"], "2026-01-01", last.isoformat())
 
     def fc_archive(self, stations, start, end):
@@ -164,7 +164,7 @@ def pipeline_test(work: Path) -> None:
     rc = pipeline.run(work, TODAY, backfill=True, sources=FakeSources(TODAY), stations=STATIONS, log=quiet)
     check(rc == 0, "przebieg 1 (rekonstrukcja): kod 0")
     day2 = TODAY + dt.timedelta(days=1)
-    rc = pipeline.run(work, day2, sources=FakeSources(day2), stations=STATIONS, log=quiet)
+    rc = pipeline.run(work, day2, sources=FakeSources(day2, late=("XX0004A",)), stations=STATIONS, log=quiet)
     check(rc == 0, "przebieg 2 (kolejny dzień): kod 0")
     P = config.paths(work)
     for name in ("aircheck_panel.html", "aircheck_data.json", "map_points.geojson", "status.json"):
@@ -182,6 +182,10 @@ def pipeline_test(work: Path) -> None:
     check(bad["corrected"]["rmse_fc"] < bad["raw"]["rmse_fc"] and data["summary"]["holdout"]["stations"] == 4,
           "okres odłożony: korekta zmniejsza błąd złej prognozy")
     check(by["XX0001A"]["forecast"]["tomorrow_corrected"] is not None, "skorygowana prognoza na jutro zapisana w dniu wydania")
+    late = by["XX0004A"]["forecast"]
+    check(late["tomorrow_corrected"] is None and late["tomorrow"] is not None
+          and late["correction_note"] == f"no correction today: no station measurement for {TODAY.isoformat()}",
+          "brak pomiaru z dnia D-2: korekta jawnie pominięta (null + powód), nie prognoza surowa")
     live = pipeline.read_table(P.forecast, "live", ["issue_date", "date"])
     check(len(live) == 2 * 4 * 4 and set(live["lead"]) == {0, 1, 2, 3}, "prognozy na żywo: 2 wydania, wyprzedzenie 0-3 dni")
     check(live.loc[live["lead"] == 1, "pm25_corr"].notna().all() and live.loc[live["lead"] != 1, "pm25_corr"].isna().all(),
