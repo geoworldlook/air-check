@@ -1,4 +1,5 @@
-"""
+"""Command line: daily run, backfill, render, publish, self-test, settings, station registry.
+
 Polecenia Air Check:
 
     python -m aircheck run        [--root DIR] [--date RRRR-MM-DD]   przebieg dzienny: pomiary, prognoza, panel

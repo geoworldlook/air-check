@@ -1,4 +1,6 @@
-"""Publikacja wyniku do docs/showcase/: panel (jeden plik HTML z danymi w środku), dane JSON, punkty mapy, stan.
+"""Writes the panel (single HTML file with embedded data), JSON data, map points and run status to docs/showcase/.
+
+Publikacja wyniku do docs/showcase/: panel (jeden plik HTML z danymi w środku), dane JSON, punkty mapy, stan.
 
 Panel działa bez serwera (dane są wbudowane). Leaflet 1.9.4: skrypt z unpkg, arkusz stylów wbudowany
 (aircheck/assets/), tak samo jak w AgriScreen.

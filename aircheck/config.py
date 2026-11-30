@@ -1,4 +1,6 @@
-"""Ustawienia Air Check w jednym miejscu. Wartości metod pochodzą z protokołu (zmiana = nowa wersja protokołu)."""
+"""All Air Check settings in one place; method values come from the pre-registered protocols A1 and A2.
+
+Ustawienia Air Check w jednym miejscu. Wartości metod pochodzą z protokołu (zmiana = nowa wersja protokołu)."""
 
 from __future__ import annotations
 

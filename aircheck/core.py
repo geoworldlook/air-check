@@ -1,4 +1,6 @@
-"""Miary zgodności prognozy z pomiarem i porównanie z regułą „jutro jak dziś”.
+"""Forecast verification scores (RMSE, skill vs "tomorrow = today", hit rate), block-bootstrap CI and verdicts.
+
+Miary zgodności prognozy z pomiarem i porównanie z regułą „jutro jak dziś”.
 
 Para dni: pomiar w dniu D (o), prognoza na dzień D (f) i pomiar z dnia D-1 (p, czyli reguła „jutro jak dziś”).
 Skill = 1 - MSE(prognoza) / MSE(reguła): powyżej zera prognoza jest lepsza od reguły.

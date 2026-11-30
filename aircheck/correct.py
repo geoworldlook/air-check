@@ -1,4 +1,6 @@
-"""Korekta prognozy (post-processing): proste metody z literatury, wszystkie przyczynowe.
+"""Causal forecast post-processing (running bias, ratio, Kalman filter, MOS regression); uses only past data.
+
+Korekta prognozy (post-processing): proste metody z literatury, wszystkie przyczynowe.
 
 Korekta na dzień D używa wyłącznie tego, co było znane przed dniem D:
   - prognozy na dzień D (i wcześniejszych prognoz),

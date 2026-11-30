@@ -1,4 +1,6 @@
-"""Potok Air Check: pomiary -> prognozy -> bramka jakości -> miary -> publikacja.
+"""Air Check pipeline: station data -> forecasts -> quality gate -> scores -> published files.
+
+Potok Air Check: pomiary -> prognozy -> bramka jakości -> miary -> publikacja.
 
 Stan potoku to małe tabele CSV w data/ (jeden plik na rok), więc przebieg w GitHub Actions nie potrzebuje
 żadnego dysku poza repozytorium:

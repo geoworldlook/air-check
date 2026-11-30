@@ -1,4 +1,6 @@
-"""Pomiary PM2.5 ze stacji: Europejska Agencja Środowiska (EEA), Air Quality Download Service.
+"""EEA station PM2.5 (Air Quality Download Service): verified and up-to-date data, daily UTC means with QC.
+
+Pomiary PM2.5 ze stacji: Europejska Agencja Środowiska (EEA), Air Quality Download Service.
 
 Zbiory: 2 = dane zweryfikowane (E1a, zwykle do końca poprzedniego roku), 1 = dane bieżące, niezweryfikowane (UTD).
 Jeden plik parquet na punkt pomiarowy. Czas w plikach EEA jest w UTC+1; przed liczeniem średniej dobowej

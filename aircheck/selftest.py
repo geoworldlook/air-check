@@ -1,4 +1,6 @@
-"""Test bez sieci i bez kluczy: dane syntetyczne, cały potok dwa razy (dwa kolejne dni), bramka jakości,
+"""Offline self-test with synthetic data: whole pipeline on consecutive days, quality gate and unit tests.
+
+Test bez sieci i bez kluczy: dane syntetyczne, cały potok dwa razy (dwa kolejne dni), bramka jakości,
 testy jednostkowe modułów. To samo uruchamia CI przy każdej zmianie kodu.
 
     python -m aircheck selftest
