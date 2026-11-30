@@ -6,6 +6,7 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY aircheck ./aircheck
 COPY docs/evidence/A1_protokol_prognozy.md ./docs/evidence/A1_protokol_prognozy.md
+COPY docs/evidence/A2_protokol_korekta.md ./docs/evidence/A2_protokol_korekta.md
 RUN pip install --no-cache-dir .
 ENTRYPOINT ["python", "-m", "aircheck"]
 CMD ["selftest"]
