@@ -2,11 +2,16 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
-## 1.1.1 - 2026-11-30
+## 1.2.0 - 2026-11-30
 
+- **No silent fallback in the corrected forecast:** the correction for tomorrow needs the station measurement from
+  the day before the issue day. Without it the regression returns the raw forecast, which the panel and the map
+  showed as "corrected" (7 of 27 cities on 2026-11-30). Now `tomorrow_corrected` is `null` on such days and
+  the new field `forecast.correction_note` gives the reason; the panel shows the raw forecast labelled as raw.
+  The archive and hold-out statistics are unchanged (decision of 2026-11-30). Self-test covers the case.
 - **Panel map fix:** the station markers on the panel map were invisible. The page-wide rule `svg{width:100%}` for
   charts also applied to the Leaflet marker layer and gave it zero size. The rule now applies to charts only
-  (`svg[role="img"]`). Data and file formats unchanged; the next automatic run publishes the fixed panel.
+  (`svg[role="img"]`). The next automatic run publishes the fixed panel.
 
 ## 1.1.0 — 2026-11-16
 

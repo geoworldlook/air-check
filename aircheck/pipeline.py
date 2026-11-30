@@ -329,13 +329,22 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
                  "fc_corr": _vals(c_arch.reindex(idx)) if len(c_arch) else [None] * len(idx)}
         nxt = latest[latest["station"] == sid].set_index("lead")["pm25"]
         nxc = latest[latest["station"] == sid].set_index("lead")["pm25_corr"]
+        # Korekta na jutro (D = wydanie + 1) potrzebuje pomiaru z dnia D-2 (lag = 2). Bez niego correct.mos zwraca
+        # prognozę surową; na stronie nie podpisujemy jej jako skorygowanej (decyzja z 2026-11-30): null + powód.
+        corr_note = None
+        corr_val = _num(nxc.get(1))
+        if pd.notna(last_issue) and corr_val is not None:
+            need = last_issue - pd.Timedelta(days=1)
+            if need not in o.index:
+                corr_val = None
+                corr_note = f"no correction today: no station measurement for {need.strftime('%Y-%m-%d')}"
         last30 = o[(o.index > yesterday - pd.Timedelta(days=30)) & (o.index <= yesterday)]
         stations.append({
             "id": sid, "country": s["country"], "city": s["city"], "name": s["name"], "lat": float(s["lat"]),
             "lon": float(s["lon"]),
             "forecast": {"issued": last_issue.strftime("%Y-%m-%d") if pd.notna(last_issue) else None,
                          "today": _num(nxt.get(0)), "tomorrow": _num(nxt.get(1)), "day2": _num(nxt.get(2)),
-                         "tomorrow_corrected": _num(nxc.get(1))},
+                         "tomorrow_corrected": corr_val, "correction_note": corr_note},
             "corrected_365": {**c365, "skill_ci": [clo, chi], "verdict": core.verdict(c365, clo, chi, config.MIN_PAIRS)},
             "holdout": {"raw": raw_h, "corrected": cor_h},
             "live_corrected": core.scores(xlc, config.THRESHOLD),
