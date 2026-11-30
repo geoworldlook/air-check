@@ -167,7 +167,9 @@ def add_live_correction(st: pd.DataFrame, P: config.Paths, obs: pd.DataFrame, ar
     w dniu wydania. Uczy się na prognozach z archiwum; tam, gdzie są już prognozy zapisane na żywo, bierze je."""
     if "pm25_corr" not in live:
         live["pm25_corr"] = float("nan")
-    todo = live[(live["lead"] == 1) & live["pm25_corr"].isna()]
+    # Tylko prognozy z ostatniego wydania: starszy brak korekty zostaje brakiem, bo pomiar dopisany później
+    # nie był znany w dniu wydania.
+    todo = live[(live["lead"] == 1) & live["pm25_corr"].isna() & (live["issue_date"] == live["issue_date"].max())]
     if todo.empty:
         return live
     o_all, f_arch = _series(obs, arch)
@@ -180,7 +182,7 @@ def add_live_correction(st: pd.DataFrame, P: config.Paths, obs: pd.DataFrame, ar
         f = f_arch[sid].reindex(idx)
         if sid in l1:
             f = l1[sid].reindex(idx).combine_first(f)
-        c = correct.mos(o_all[sid].reindex(idx), f, lag=2, window=config.MOS_WINDOW)
+        c = correct.mos(o_all[sid].reindex(idx), f, lag=2, window=config.MOS_WINDOW, fallback=False)
         rows = todo[todo["station"] == sid]
         live.loc[rows.index, "pm25_corr"] = c.reindex(rows["date"]).round(2).values
         filled += len(rows)
@@ -259,7 +261,7 @@ def _hypotheses_a2(corr: Dict[str, pd.DataFrame], raw: Dict[str, pd.DataFrame], 
     for sid, x in corr.items():
         w = x[(x.index >= a) & (x.index <= b)]
         r = raw.get(sid, x.iloc[0:0])
-        r = r[(r.index >= a) & (r.index <= b)]
+        r = r[(r.index >= a) & (r.index <= b) & r.index.isin(w.index)]   # surowa na dniach z korektą
         if len(w) < config.MIN_PAIRS or len(r) < config.MIN_PAIRS:
             continue
         sc, sr = core.scores(w, config.THRESHOLD), core.scores(r, config.THRESHOLD)
@@ -282,7 +284,10 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
     l1 = live[live["lead"] == 1].pivot_table(index="date", columns="station", values="pm25", aggfunc="first")
     if "pm25_corr" not in live:
         live = live.assign(pm25_corr=float("nan"))
-    l1c = live[(live["lead"] == 1) & live["pm25_corr"].notna()].pivot_table(index="date", columns="station",
+    # Wiersze zapisane przed wersją 1.3.0 mają w pm25_corr prognozę surową, gdy korekty nie dało się policzyć;
+    # rozpoznajemy je po równości z prognozą surową i pomijamy (dzień bez korekty).
+    applied = live["pm25_corr"].notna() & (live["pm25_corr"].round(2) != live["pm25"].round(2))
+    l1c = live[(live["lead"] == 1) & applied].pivot_table(index="date", columns="station",
                                                                              values="pm25_corr", aggfunc="first")
     h0, h1 = pd.Timestamp(config.HOLDOUT[0]), pd.Timestamp(config.HOLDOUT[1])
     live_corr_pairs: Dict[str, pd.DataFrame] = {}
@@ -306,15 +311,20 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
         # prognoza skorygowana (protokół A2): regresja MOS, współczynniki tylko z dni wcześniejszych
         if sid in f_arch and len(o):
             idx_all = pd.date_range(f_arch.index.min(), yesterday)
-            c_arch = correct.mos(o.reindex(idx_all), f_arch[sid].reindex(idx_all), lag=1, window=config.MOS_WINDOW)
+            c_arch = correct.mos(o.reindex(idx_all), f_arch[sid].reindex(idx_all), lag=1, window=config.MOS_WINDOW,
+                                 fallback=False)
         else:
             c_arch = pd.Series(dtype=float)
         xc = core.paired(o, c_arch)
         xc365 = _win(xc, today, 365)
         c365 = core.scores(xc365, config.THRESHOLD)
         clo, chi = core.skill_ci(xc365, config.BOOT_BLOCK, config.BOOT_REPS, config.BOOT_SEED)
-        raw_h = core.scores(xa[(xa.index >= h0) & (xa.index <= h1)], config.THRESHOLD)
-        cor_h = core.scores(xc[(xc.index >= h0) & (xc.index <= h1)], config.THRESHOLD)
+        xa_h, xc_h = xa[(xa.index >= h0) & (xa.index <= h1)], xc[(xc.index >= h0) & (xc.index <= h1)]
+        raw_h = core.scores(xa_h, config.THRESHOLD)
+        cor_h = core.scores(xc_h, config.THRESHOLD)
+        # surowa na tych samych dniach co skorygowana: porównanie korekty z prognozą surową (H-A4) bez dni,
+        # w których korekty nie było
+        raw_same = core.scores(xa_h[xa_h.index.isin(xc_h.index)], config.THRESHOLD)
         xlc = core.paired(o, l1c[sid]) if sid in l1c else core.paired(o, pd.Series(dtype=float))
         live_corr_pairs[sid] = xlc
         years = []
@@ -333,11 +343,12 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
         # prognozę surową; na stronie nie podpisujemy jej jako skorygowanej (decyzja z 2026-11-30): null + powód.
         corr_note = None
         corr_val = _num(nxc.get(1))
-        if pd.notna(last_issue) and corr_val is not None:
+        if corr_val is not None and round(float(nxc.get(1)), 2) == round(float(nxt.get(1)), 2):
+            corr_val = None                     # wiersz sprzed 1.3.0: prognoza surowa zapisana jako skorygowana
+        if pd.notna(last_issue) and corr_val is None and _num(nxt.get(1)) is not None:
             need = last_issue - pd.Timedelta(days=1)
-            if need not in o.index:
-                corr_val = None
-                corr_note = f"no correction today: no station measurement for {need.strftime('%Y-%m-%d')}"
+            corr_note = (f"no correction today: no station measurement for {need.strftime('%Y-%m-%d')}"
+                         if need not in o.index else "no correction today: too few past days to fit it")
         last30 = o[(o.index > yesterday - pd.Timedelta(days=30)) & (o.index <= yesterday)]
         stations.append({
             "id": sid, "country": s["country"], "city": s["city"], "name": s["name"], "lat": float(s["lat"]),
@@ -346,7 +357,8 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
                          "today": _num(nxt.get(0)), "tomorrow": _num(nxt.get(1)), "day2": _num(nxt.get(2)),
                          "tomorrow_corrected": corr_val, "correction_note": corr_note},
             "corrected_365": {**c365, "skill_ci": [clo, chi], "verdict": core.verdict(c365, clo, chi, config.MIN_PAIRS)},
-            "holdout": {"raw": raw_h, "corrected": cor_h},
+            "holdout": {"raw": raw_h, "raw_same_days": raw_same, "corrected": cor_h,
+                        "days_without_correction": int(raw_h.get("n", 0) - cor_h.get("n", 0))},
             "live_corrected": core.scores(xlc, config.THRESHOLD),
             "archive_365": {**s365, "skill_ci": [lo, hi], "verdict": core.verdict(s365, lo, hi, config.MIN_PAIRS)},
             "archive_30": core.scores(_win(xa, today, 30), config.THRESHOLD),
@@ -362,9 +374,9 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
     verdicts = [s["archive_365"]["verdict"] for s in stations]
     cverd = [s["corrected_365"]["verdict"] for s in stations]
     hs = [s["holdout"] for s in stations if s["holdout"]["raw"].get("n", 0) >= config.MIN_PAIRS
-          and s["holdout"]["corrected"].get("n", 0) >= config.MIN_PAIRS]
+          and s["holdout"]["corrected"].get("n", 0) >= config.MIN_PAIRS]      # raw_same_days ma n jak corrected
     k_cp = sum(h["corrected"]["rmse_fc"] < h["corrected"]["rmse_pers"] for h in hs)
-    k_cr = sum(h["corrected"]["rmse_fc"] < h["raw"]["rmse_fc"] for h in hs)
+    k_cr = sum(h["corrected"]["rmse_fc"] < h["raw_same_days"]["rmse_fc"] for h in hs)
     k_rp = sum(h["raw"]["rmse_fc"] < h["raw"]["rmse_pers"] for h in hs)
 
     def med(key: str, part: str) -> Optional[float]:
@@ -373,8 +385,11 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
     holdout = {"period": list(config.HOLDOUT), "stations": len(hs),
                "raw_beats_persistence": int(k_rp), "corrected_beats_persistence": int(k_cp),
                "corrected_beats_raw": int(k_cr), "median_skill_raw": med("skill", "raw"),
-               "median_skill_corrected": med("skill", "corrected"), "median_rmse_raw": med("rmse_fc", "raw"),
-               "median_rmse_corrected": med("rmse_fc", "corrected"), "median_rmse_persistence": med("rmse_pers", "raw"),
+               "median_skill_corrected": med("skill", "corrected"), "median_rmse_raw": med("rmse_fc", "raw_same_days"),
+               "median_rmse_corrected": med("rmse_fc", "corrected"),
+               "median_rmse_persistence": med("rmse_pers", "corrected"),
+               "days_without_correction": int(sum(h["days_without_correction"] for h in hs)),
+               "days_corrected": int(sum(h["corrected"]["n"] for h in hs)),
                "H-A3": _share_status(int(k_cp), len(hs)), "H-A4": _share_status(int(k_cr), len(hs))}
     summary = {
         "stations": len(stations), "countries": sorted({s["country"] for s in stations}),

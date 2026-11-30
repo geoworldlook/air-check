@@ -3,7 +3,7 @@
 [![selftest](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml)
 [![daily](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Version](https://img.shields.io/badge/version-1.2.0-green)
+![Version](https://img.shields.io/badge/version-1.3.0-green)
 
 Air Check tests the daily fine-dust (PM2.5) forecast of the
 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) (CAMS) against official ground stations
