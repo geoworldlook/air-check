@@ -3,7 +3,7 @@
 [![selftest](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml)
 [![daily](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Version](https://img.shields.io/badge/version-1.1.0-green)
+![Version](https://img.shields.io/badge/version-1.3.0-green)
 
 Air Check tests the daily fine-dust (PM2.5) forecast of the
 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) (CAMS) against official ground stations
@@ -113,6 +113,7 @@ Details: [A2 results](docs/evidence/A2_wyniki.md) (in Polish).
 | [`docs/showcase/`](docs/showcase/) | published result: panel, data, map points, run status |
 | [`docs/`](docs/) | documentation in Polish: status and plan, architecture, how to run, step-by-step guide, protocols and results |
 | [`notebooks/`](notebooks/) | blog notebook generator; `experiments/` with the method-selection experiment |
+| [`tests/`](tests/) | pytest entry point for the same self-tests |
 | [`.github/workflows/`](.github/workflows/) | `daily.yml` (the run), `selftest.yml` (linter, offline test, container build) |
 
 ## How to run
@@ -122,7 +123,7 @@ pip install -e .
 ```
 
 ```bash
-python -m aircheck selftest
+python -m aircheck selftest      # or: pip install pytest && pytest -q
 ```
 
 ```bash

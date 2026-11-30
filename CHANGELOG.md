@@ -2,6 +2,22 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.3.0 - 2026-11-30
+
+- **A day without a correction is no longer stored as corrected.** `correct.mos` has a new `fallback` flag. The
+  pipeline uses `fallback=False`: when the station measurement needed by the regression is missing, the corrected
+  value is empty instead of a copy of the raw forecast. Before, 22 of 459 saved day-ahead forecasts (about 5%) were
+  raw values in the `pm25_corr` column; the live test of protocol A2 now skips them (recognised by equality with
+  the raw value).
+- **The correction for tomorrow is computed on the issue day only.** Older rows without a correction stay empty, so
+  a station measurement that arrived later cannot be used for a forecast that was already issued.
+- **Corrected and raw forecast compared on the same days** (hold-out year and live test H-A4). New fields
+  `holdout.raw_same_days`, `holdout.days_without_correction` and, in the summary, `days_corrected`. The published
+  hold-out results do not change: 9,320 station-days, none of them without a correction (a day without the previous
+  day's measurement had already no pair for the rule "tomorrow = today").
+- **Tests:** `pytest` runs the self-tests in CI (`tests/test_selftest.py`); the end-to-end test now computes the
+  correction day by day, as the daily run does.
+
 ## 1.2.0 - 2026-11-30
 
 - **No silent fallback in the corrected forecast:** the correction for tomorrow needs the station measurement from

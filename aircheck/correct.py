@@ -1,4 +1,6 @@
-"""Korekta prognozy (post-processing): proste metody z literatury, wszystkie przyczynowe.
+"""Causal forecast post-processing (running bias, ratio, Kalman filter, MOS regression); uses only past data.
+
+Korekta prognozy (post-processing): proste metody z literatury, wszystkie przyczynowe.
 
 Korekta na dzień D używa wyłącznie tego, co było znane przed dniem D:
   - prognozy na dzień D (i wcześniejszych prognoz),
@@ -70,12 +72,15 @@ def hybrid(obs: pd.Series, fc: pd.Series, lag: int = 1) -> pd.Series:
     return c.where(c.notna(), fc).clip(lower=0)
 
 
-def mos(obs: pd.Series, fc: pd.Series, lag: int = 1, window: int = 120) -> pd.Series:
+def mos(obs: pd.Series, fc: pd.Series, lag: int = 1, window: int = 120, fallback: bool = True) -> pd.Series:
     """Regresja MOS: pomiar(D) ~ a + b * prognoza(D) + c * pomiar(D - lag), dopasowana metodą najmniejszych kwadratów
-    na ostatnich `window` dniach z kompletem. Współczynniki dla dnia D pochodzą tylko z dni wcześniejszych."""
+    na ostatnich `window` dniach z kompletem. Współczynniki dla dnia D pochodzą tylko z dni wcześniejszych.
+    Dzień bez korekty (brak pomiaru z D - lag albo mniej niż MIN_TRAIN dni do dopasowania): przy fallback=True
+    prognoza surowa (porównanie kandydatów w eksperymencie), przy fallback=False NaN (statystyki i strona:
+    dzień bez korekty nie udaje skorygowanego)."""
     prev = obs.shift(lag)
     y, x1, x2 = obs.to_numpy(float), fc.to_numpy(float), prev.to_numpy(float)
-    out = fc.to_numpy(float).copy()
+    out = fc.to_numpy(float).copy() if fallback else np.full(len(y), np.nan)
     ok = np.isfinite(y) & np.isfinite(x1) & np.isfinite(x2)
     for i in range(len(y)):
         if not (np.isfinite(x1[i]) and np.isfinite(x2[i])):

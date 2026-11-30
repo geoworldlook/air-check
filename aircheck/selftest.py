@@ -1,4 +1,6 @@
-"""Test bez sieci i bez kluczy: dane syntetyczne, cały potok dwa razy (dwa kolejne dni), bramka jakości,
+"""Offline self-test with synthetic data: whole pipeline on consecutive days, quality gate and unit tests.
+
+Test bez sieci i bez kluczy: dane syntetyczne, cały potok dwa razy (dwa kolejne dni), bramka jakości,
 testy jednostkowe modułów. To samo uruchamia CI przy każdej zmianie kodu.
 
     python -m aircheck selftest
@@ -188,8 +190,13 @@ def pipeline_test(work: Path) -> None:
           "brak pomiaru z dnia D-2: korekta jawnie pominięta (null + powód), nie prognoza surowa")
     live = pipeline.read_table(P.forecast, "live", ["issue_date", "date"])
     check(len(live) == 2 * 4 * 4 and set(live["lead"]) == {0, 1, 2, 3}, "prognozy na żywo: 2 wydania, wyprzedzenie 0-3 dni")
-    check(live.loc[live["lead"] == 1, "pm25_corr"].notna().all() and live.loc[live["lead"] != 1, "pm25_corr"].isna().all(),
+    l1 = live[(live["lead"] == 1) & (live["issue_date"] == live["issue_date"].max())]
+    check(l1.loc[l1["station"] != "XX0004A", "pm25_corr"].notna().all() and live.loc[live["lead"] != 1, "pm25_corr"].isna().all(),
           "korekta zapisana tylko dla prognozy na jutro")
+    check(l1.loc[l1["station"] == "XX0004A", "pm25_corr"].isna().all(),
+          "brak korekty zapisany jako brak (NaN), nie jako prognoza surowa")
+    check(bad["raw_same_days"]["n"] == bad["corrected"]["n"] and bad["days_without_correction"] >= 0,
+          "okres odłożony: surowa i skorygowana porównane na tych samych dniach")
     obs = pipeline.read_table(P.obs, "obs", ["date"])
     check(not obs.duplicated(["date", "station"]).any() and set(obs["src"]) == {"verified", "utd"}, "pomiary bez duplikatów")
     html = (P.showcase / "aircheck_panel.html").read_text(encoding="utf-8")
@@ -201,7 +208,10 @@ def pipeline_test(work: Path) -> None:
     for i in range(2, 100):
         d = TODAY + dt.timedelta(days=i)
         src.today = d
-        pipeline.update_live(STATIONS, P, src, d, quiet)
+        lv = pipeline.update_live(STATIONS, P, src, d, quiet)
+        # korekta liczona w dniu wydania, jak w codziennym przebiegu (pomiary znane do tego dnia)
+        ob = pipeline.update_obs(STATIONS, P, src, False, quiet, d)
+        pipeline.add_live_correction(STATIONS, P, ob, pipeline.read_table(P.forecast, "archive", ["date"]), lv, quiet)
     end = TODAY + dt.timedelta(days=99)
     rc = pipeline.run(work, end, sources=FakeSources(end), stations=STATIONS, log=quiet)
     data = json.loads((P.showcase / "aircheck_data.json").read_text(encoding="utf-8"))

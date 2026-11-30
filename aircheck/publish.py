@@ -1,4 +1,6 @@
-"""Publikacja wyniku do docs/showcase/: panel (jeden plik HTML z danymi w środku), dane JSON, punkty mapy, stan.
+"""Writes the panel (single HTML file with embedded data), JSON data, map points and run status to docs/showcase/.
+
+Publikacja wyniku do docs/showcase/: panel (jeden plik HTML z danymi w środku), dane JSON, punkty mapy, stan.
 
 Panel działa bez serwera (dane są wbudowane). Leaflet 1.9.4: skrypt z unpkg, arkusz stylów wbudowany
 (aircheck/assets/), tak samo jak w AgriScreen.
@@ -33,7 +35,7 @@ def map_points(result: Dict) -> Dict:
         tom = s["forecast"]["tomorrow"]
         last = s.get("latest_obs") or {}
         corr = s["forecast"].get("tomorrow_corrected")
-        hr, hc = s["holdout"]["raw"], s["holdout"]["corrected"]
+        hr, hc = s["holdout"].get("raw_same_days", s["holdout"]["raw"]), s["holdout"]["corrected"]
         desc = (f"Measured at the station on {last['date']}: {last['pm25']} µg/m³ PM2.5. " if last.get("pm25") is not None else "")
         if corr is not None:
             desc += f"Corrected forecast for tomorrow: {corr} µg/m³ (raw Copernicus forecast: {tom if tom is not None else 'n/a'}). "

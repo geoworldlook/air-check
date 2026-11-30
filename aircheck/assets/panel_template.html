@@ -149,7 +149,7 @@ function bars(s){
 
 function detail(){
   const s = S.find(v => v.id === sel); if (!s) return;
-  const a = s.archive_365, fc = s.forecast, hr = s.holdout.raw, hc = s.holdout.corrected, l = s.live;
+  const a = s.archive_365, fc = s.forecast, hr = s.holdout.raw_same_days || s.holdout.raw, hc = s.holdout.corrected, l = s.live;
   const rawWords = {better:'The raw Copernicus forecast was already clearly better than the rule “tomorrow will be like today”.',
     worse:'The raw Copernicus forecast was clearly worse than the rule “tomorrow will be like today”.',
     similar:'The raw Copernicus forecast and the rule “tomorrow will be like today” were about equally good.',
@@ -186,7 +186,7 @@ function table(){
   const rows = S.slice().sort((a, b) => a.country.localeCompare(b.country) || a.city.localeCompare(b.city));
   let h = '<thead><tr><th>City</th><th>Country</th><th>Tomorrow (corrected)</th><th>Raw error</th><th>Corrected error</th>' +
     '<th>“Tomorrow = today” error</th><th>Skill raw</th><th>Skill corrected</th><th>Raw forecast</th></tr></thead><tbody>';
-  rows.forEach(s => { const r = s.holdout.raw, c = s.holdout.corrected, a = s.archive_365;
+  rows.forEach(s => { const r = s.holdout.raw_same_days || s.holdout.raw, c = s.holdout.corrected, a = s.archive_365;
     const lowest = Math.min(r.rmse_fc, c.rmse_fc, c.rmse_pers);
     const cls = v => v === lowest ? ' class="good"' : '';
     h += '<tr data-id="' + s.id + '"><td>' + esc(s.city) + '</td><td>' + s.country + '</td><td>' + f1(best(s)) + (hasCorr(s) ? '' : ' <span class="muted" title="' + esc(s.forecast.correction_note || 'no correction') + '">(raw)</span>') + '</td><td' + cls(r.rmse_fc) + '>' +
@@ -207,7 +207,9 @@ function trust(){
     '<li><b>How the correction was tested.</b> The method was chosen among 12 variants on data up to 15 November 2025 and then fixed (protocol A2). ' +
     'The hold-out year ' + HO.period[0] + ' to ' + HO.period[1] + ' was computed once, after that: the corrected forecast beats the rule in ' +
     HO.corrected_beats_persistence + ' of ' + HO.stations + ' cities (rule H-A3: <b>' + HO['H-A3'] + '</b>) and beats the raw forecast in ' +
-    HO.corrected_beats_raw + ' of ' + HO.stations + ' (H-A4: <b>' + HO['H-A4'] + '</b>).</li>' +
+    HO.corrected_beats_raw + ' of ' + HO.stations + ' (H-A4: <b>' + HO['H-A4'] + '</b>). ' +
+    (HO.days_without_correction ? 'Scores use only the ' + HO.days_corrected + ' station-days with a correction; ' + HO.days_without_correction +
+    ' station-days without a fresh station measurement had no correction and are left out (the raw forecast is compared on the same days).' : '') + '</li>' +
     '<li><b>Archive caveat.</b> The archive holds forecasts with a lead time below one day. A true day-ahead forecast is harder; only the live test measures it.</li>' +
     '<li><b>Live tests.</b> Since ' + (D.summary.first_issue || '–') + ' every day-ahead forecast, raw and corrected, is saved on the day it is issued. ' +
     'Raw forecast (protocol A1, ' + t.window[0] + ' to ' + t.window[1] + '): H-A1 <b>' + h1.status + '</b>, H-A2 <b>' + h2.status + '</b>. ' +

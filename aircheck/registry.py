@@ -1,4 +1,6 @@
-"""Rejestr stacji (aircheck/stations.csv) i jego budowa z metadanych EEA.
+"""Station registry (aircheck/stations.csv) and its reproducible build from EEA metadata.
+
+Rejestr stacji (aircheck/stations.csv) i jego budowa z metadanych EEA.
 
 Reguła wyboru (zapisana, powtarzalna): dla każdego miasta z CITIES bierzemy punkty pomiarowe PM2.5 w promieniu
 RADIUS_KM od centrum, typu „background”, w obszarze miejskim lub podmiejskim, które mają plik w zbiorze

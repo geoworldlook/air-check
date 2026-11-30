@@ -1,4 +1,6 @@
-"""Prognoza PM2.5: zespół modeli CAMS (Copernicus Atmosphere Monitoring Service), siatka ok. 10 km, Europa.
+"""CAMS PM2.5 forecast (Copernicus, ~10 km) through the Open-Meteo Air Quality API: archive and live issues.
+
+Prognoza PM2.5: zespół modeli CAMS (Copernicus Atmosphere Monitoring Service), siatka ok. 10 km, Europa.
 
 Dostęp przez Open-Meteo Air Quality API (bez klucza; warunki: użytek niekomercyjny, wymagane podanie źródła).
 Dwa tryby:
