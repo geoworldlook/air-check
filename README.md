@@ -113,6 +113,7 @@ Details: [A2 results](docs/evidence/A2_wyniki.md) (in Polish).
 | [`docs/showcase/`](docs/showcase/) | published result: panel, data, map points, run status |
 | [`docs/`](docs/) | documentation in Polish: status and plan, architecture, how to run, step-by-step guide, protocols and results |
 | [`notebooks/`](notebooks/) | blog notebook generator; `experiments/` with the method-selection experiment |
+| [`tests/`](tests/) | pytest entry point for the same self-tests |
 | [`.github/workflows/`](.github/workflows/) | `daily.yml` (the run), `selftest.yml` (linter, offline test, container build) |
 
 ## How to run
@@ -122,7 +123,7 @@ pip install -e .
 ```
 
 ```bash
-python -m aircheck selftest
+python -m aircheck selftest      # or: pip install pytest && pytest -q
 ```
 
 ```bash
