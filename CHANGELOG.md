@@ -2,6 +2,12 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.1.1 - 2026-11-30
+
+- **Panel map fix:** the station markers on the panel map were invisible. The page-wide rule `svg{width:100%}` for
+  charts also applied to the Leaflet marker layer and gave it zero size. The rule now applies to charts only
+  (`svg[role="img"]`). Data and file formats unchanged; the next automatic run publishes the fixed panel.
+
 ## 1.1.0 — 2026-11-16
 
 - **Corrected forecast (protocol A2):** a station-level regression (model output statistics): measurement =
