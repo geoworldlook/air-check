@@ -208,7 +208,7 @@ function trust(){
     'The hold-out year ' + HO.period[0] + ' to ' + HO.period[1] + ' was computed once, after that: the corrected forecast beats the rule in ' +
     HO.corrected_beats_persistence + ' of ' + HO.stations + ' cities (rule H-A3: <b>' + HO['H-A3'] + '</b>) and beats the raw forecast in ' +
     HO.corrected_beats_raw + ' of ' + HO.stations + ' (H-A4: <b>' + HO['H-A4'] + '</b>). ' +
-    (HO.days_without_correction != null ? 'Scores use only the ' + HO.days_corrected + ' station-days with a correction; ' + HO.days_without_correction +
+    (HO.days_without_correction ? 'Scores use only the ' + HO.days_corrected + ' station-days with a correction; ' + HO.days_without_correction +
     ' station-days without a fresh station measurement had no correction and are left out (the raw forecast is compared on the same days).' : '') + '</li>' +
     '<li><b>Archive caveat.</b> The archive holds forecasts with a lead time below one day. A true day-ahead forecast is harder; only the live test measures it.</li>' +
     '<li><b>Live tests.</b> Since ' + (D.summary.first_issue || '–') + ' every day-ahead forecast, raw and corrected, is saved on the day it is issued. ' +
