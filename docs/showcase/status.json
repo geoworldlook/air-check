@@ -1,10 +1,10 @@
 {
  "project": "air-check",
- "updated": "2026-12-01T08:46Z",
- "run_date": "2026-12-01",
+ "updated": "2026-12-02T07:20Z",
+ "run_date": "2026-12-02",
  "gate": {
   "passed": true,
-  "fresh_stations": 23,
+  "fresh_stations": 25,
   "stations": 27,
   "forecast_stations": 27,
   "problems": []
@@ -20,9 +20,9 @@
    "SE"
   ],
   "archive_365": {
-   "better": 8,
+   "better": 9,
    "similar": 12,
-   "worse": 7,
+   "worse": 6,
    "insufficient": 0
   },
   "corrected_365": {
@@ -50,16 +50,16 @@
    "H-A3": "confirmed",
    "H-A4": "confirmed"
   },
-  "live_pairs_max": 16,
+  "live_pairs_max": 17,
   "first_issue": "2026-11-14",
-  "model_run": "2026-11-30T00:00Z"
+  "model_run": "2026-12-01T00:00Z"
  },
  "test": {
   "window": [
    "2026-11-16",
    "2027-02-13"
   ],
-  "days_elapsed": 15,
+  "days_elapsed": 16,
   "days_total": 90,
   "final": false,
   "H-A1": {
@@ -85,7 +85,7 @@
    "2026-11-18",
    "2027-02-15"
   ],
-  "days_elapsed": 13,
+  "days_elapsed": 14,
   "days_total": 90,
   "final": false,
   "H-A3": {
