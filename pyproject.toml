@@ -1,6 +1,6 @@
 [project]
 name = "aircheck"
-version = "1.4.0"
+version = "1.5.0"
 description = "Is the Copernicus (CAMS) air-quality forecast right in my city? Daily check against official stations"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -11,6 +11,10 @@ dependencies = [
     "pyarrow",
     "requests",
 ]
+
+[project.optional-dependencies]
+# tło mapy historii z reanalizy CAMS (python -m aircheck reanalysis); codzienny przebieg go nie potrzebuje
+reanalysis = ["cdsapi>=0.7.2", "xarray", "netCDF4", "pillow"]
 
 [build-system]
 requires = ["setuptools>=64"]

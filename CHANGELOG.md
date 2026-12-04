@@ -2,6 +2,23 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.5.0 - 2026-12-04
+
+- **History on the map.** A time slider (day by day, jump to a month, play) shows the measured daily mean PM2.5 at
+  each station from 2022 in the EEA index colours. A day without a valid measurement is a grey dot; nothing is filled
+  in. New export `docs/showcase/aircheck_history.json` (also embedded in the panel); `aircheck_data.json` is unchanged
+  apart from `pm25_bands[].upper`.
+- **Background from the CAMS European reanalysis (optional layer).** New command `python -m aircheck reanalysis --year
+  YYYY` and a manual workflow `reanalysis.yml`: monthly files from the Atmosphere Data Store → daily mean (UTC) →
+  crop, 0.2° → PNG per day in the same EEA colours, semi-transparent, rows in Web Mercator for the map. The panel
+  labels it as a model with assimilated EEA measurements, not a measurement, and reports its agreement with the
+  stations per year (not an independent check, because the stations were assimilated). Needs an ADS account and the
+  repository secret `ADS_KEY`; until then the panel says the background is not downloaded yet. The request fields
+  for the ADS form are unverified until the first run, which fails loudly on a wrong field.
+- Extra dependencies only for this command: `pip install -e ".[reanalysis]"` (cdsapi, xarray, netCDF4, pillow).
+- Tests: history export (one value per day, values from the table) and the reanalysis processing on a synthetic
+  NetCDF file (UTC days, incomplete day reported, crop, colours, Mercator rows, agreement, index).
+
 ## 1.4.0 - 2026-12-04
 
 - **Map colour = measured PM2.5.** Before, the panel map showed the verdict of the raw forecast and the website map

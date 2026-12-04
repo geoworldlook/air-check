@@ -47,10 +47,11 @@ def band_legend() -> list:
     out, lower = [], 0.0
     for upper, key, label, color in config.PM25_BANDS:
         rng = f"> {lower:g}" if math.isinf(upper) else f"{lower:g}–{upper:g}"
-        out.append({"key": key, "label": label, "color": color, "range": rng})
+        out.append({"key": key, "label": label, "color": color, "range": rng,
+                    "upper": None if math.isinf(upper) else upper})
         lower = upper
     key, label, color = config.PM25_NO_DATA
-    return out + [{"key": key, "label": label, "color": color, "range": ""}]
+    return out + [{"key": key, "label": label, "color": color, "range": "", "upper": None}]
 
 
 def with_bands(result: Dict) -> Dict:
@@ -62,11 +63,16 @@ def with_bands(result: Dict) -> Dict:
     return out
 
 
-def panel_html(result: Dict) -> str:
+def _embed(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def panel_html(result: Dict, hist: Dict, reanalysis: Dict | None) -> str:
+    """Panel z wbudowanymi danymi: wynik, historia pomiarów (suwak) i indeks tła z reanalizy (null, gdy brak)."""
     tpl = (ASSETS / "panel_template.html").read_text(encoding="utf-8")
     css = (ASSETS / "leaflet-1.9.4.css").read_text(encoding="utf-8") if (ASSETS / "leaflet-1.9.4.css").exists() else ""
-    data = json.dumps(result, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return tpl.replace("/*LEAFLET_CSS*/", css).replace("/*DATA*/", data)
+    return (tpl.replace("/*LEAFLET_CSS*/", css).replace("/*DATA*/", _embed(result))
+            .replace("/*HISTORY*/", _embed(hist)).replace("/*REANALYSIS*/", _embed(reanalysis)))
 
 
 def map_points(result: Dict) -> Dict:
@@ -116,7 +122,11 @@ def write_all(P: config.Paths, result: Dict) -> None:
         (P.showcase / name).write_text(json.dumps(obj, ensure_ascii=False, indent=indent), encoding="utf-8")
 
     result = with_bands(result)
+    hist = {**result.pop("history"), "bands": result["pm25_bands"]}
+    idx_path = P.reanalysis / "index.json"
+    reanalysis = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else None
     dump("aircheck_data.json", result)
+    dump("aircheck_history.json", hist)
     dump("map_points.geojson", map_points(result), indent=1)
     dump("status.json", status(result), indent=1)
-    (P.showcase / "aircheck_panel.html").write_text(panel_html(result), encoding="utf-8")
+    (P.showcase / "aircheck_panel.html").write_text(panel_html(result, hist, reanalysis), encoding="utf-8")

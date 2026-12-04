@@ -405,7 +405,24 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
     return {"project": "air-check", "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
             "run_date": today.isoformat(), "threshold": config.THRESHOLD, "gate": gate_info, "summary": summary,
             "test": _hypotheses(live_pairs, today), "test_a2": _hypotheses_a2(live_corr_pairs, live_pairs, today),
-            "stations": stations}
+            "stations": stations, "history": history(st, good, today)}
+
+
+def history(st: pd.DataFrame, good: pd.DataFrame, today: dt.date) -> Dict:
+    """Dzienne pomiary stacji do suwaka czasu na mapie: od config.START do ostatniego dnia z pomiarem.
+
+    Tylko zmierzone średnie dobowe (bez zaciętych czujników); dzień bez pomiaru = null, nigdy wartość zastępcza.
+    `verified_until`: ostatni dzień z danymi zweryfikowanymi (E1a); późniejsze są wstępne (UTD).
+    """
+    good = good[good["date"] < pd.Timestamp(today)]
+    if not len(good):
+        raise ValueError("historia: brak pomiarów")
+    idx = pd.date_range(config.START, good["date"].max())
+    wide = good.pivot_table(index="date", columns="station", values="pm25", aggfunc="first").reindex(idx)
+    ver = good[good["src"] == "verified"]
+    return {"start": idx[0].strftime("%Y-%m-%d"), "end": idx[-1].strftime("%Y-%m-%d"), "unit": "µg/m³ PM2.5, daily mean",
+            "verified_until": ver["date"].max().strftime("%Y-%m-%d") if len(ver) else None,
+            "stations": {sid: _vals(wide[sid]) if sid in wide else [None] * len(idx) for sid in st["id"]}}
 
 
 def _num(v) -> Optional[float]:

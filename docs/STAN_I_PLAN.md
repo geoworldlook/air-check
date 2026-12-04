@@ -64,6 +64,7 @@ prognozę poprawioną. Nie mówimy nic o zdrowiu ani o normach prawnych.
 | Co | Kiedy | Uwagi |
 |---|---|---|
 | Werdykty testów na żywo A1 i A2 | po 2027-02-22 | te same reguły; wynik negatywny też raportujemy |
+| Tło mapy historii z reanalizy CAMS (lata 2022–2025) | po założeniu konta ADS i dodaniu sekretu `ADS_KEY` | workflow `reanalysis` uruchamiany ręcznie dla każdego roku; kod gotowy (1.5.0) |
 | Prognozy wprost z Copernicus ADS | po założeniu konta | prawdziwe archiwum prognoz na jutro z ostatnich 3 lat |
 | Kolejne zanieczyszczenia (PM10, NO2) | po werdykcie | ta sama metoda, nowy protokół |
 | Krajowe źródła danych bieżących (np. GIOŚ dla Krakowa) | odłożone | decyzja autora z 2026-11-16: na razie nie |

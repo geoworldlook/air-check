@@ -16,6 +16,9 @@ Small derived tables that are the state of the pipeline. Raw files are not store
 - **Forecast:** Generated using Copernicus Atmosphere Monitoring Service information. CAMS European air quality
   forecasts are distributed under the CC-BY licence (Atmosphere Data Store). Neither the European Commission nor ECMWF
   is responsible for any use of this information.
+- **Reanalysis (map background, `docs/showcase/reanalysis/`):** CAMS European air quality reanalyses, Atmosphere Data
+  Store, doi:10.24381/7cc0465a, CC-BY licence. Generated using Copernicus Atmosphere Monitoring Service information;
+  daily means, cropped, coarsened to 0.2° and coloured by Air Check.
 - **Access:** forecast values are retrieved through the Open-Meteo Air Quality API (open-meteo.com), which is free
   for non-commercial use and requires attribution.
 
