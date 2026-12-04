@@ -19,6 +19,13 @@ LIVE_TEST_START = "2026-11-16"  # pierwszy dzień docelowy testu potwierdzające
 LIVE_TEST_DAYS = 90
 GATE_MIN_FRESH_SHARE = 0.5      # bramka jakości: udział stacji ze świeżym pomiarem
 FRESH_DAYS = 4                  # świeży = pomiar z ostatnich 4 dni
+# Kolor punktu na mapie = ostatni zmierzony średni dobowy PM2.5 (µg/m³) w przedziałach Europejskiego Indeksu Jakości
+# Powietrza EEA (rewizja 2024, ETC HE Report 2024/17; airindex.eea.europa.eu). EEA stosuje je do stężeń
+# godzinowych; tu do średniej dobowej, co panel mówi wprost. (górna granica włącznie, klucz, etykieta, kolor)
+PM25_BANDS = ((5.0, "good", "Good", "#50f0e6"), (15.0, "fair", "Fair", "#50ccaa"),
+              (50.0, "moderate", "Moderate", "#f0e641"), (90.0, "poor", "Poor", "#ff5050"),
+              (140.0, "very_poor", "Very poor", "#960032"), (float("inf"), "extremely_poor", "Extremely poor", "#7d2181"))
+PM25_NO_DATA = ("no_data", f"No measurement in the last {FRESH_DAYS} days", "#8a8f88")   # brak świeżego pomiaru (FRESH_DAYS)
 BOOT_BLOCK, BOOT_REPS, BOOT_SEED = 7, 400, 20261114
 CHART_DAYS = 120
 

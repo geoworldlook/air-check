@@ -38,6 +38,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--brand-l)}tbody tr.sel{ba
 svg[role="img"]{display:block;width:100%;height:auto}  /* tylko wykresy; nie warstwa znaczników Leaflet */
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0}
 .sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #c9cfc4;vertical-align:-1px;margin-right:5px}
 .banner{background:#fff5dd;border:1px solid #e8cf8f;border-radius:10px;padding:10px 14px;margin-bottom:14px}
 footer{max-width:1240px;margin:0 auto;padding:6px 16px 30px;color:var(--muted);font-size:12.5px}
 a{color:var(--brand-d)}
@@ -56,12 +57,7 @@ td.good{color:var(--ok);font-weight:600}
   <div class="kpis" id="kpis"></div>
   <div class="grid">
     <div><div id="map"></div>
-      <div class="legend" style="margin-top:8px">
-        <span>Map colour: the <b>raw</b> Copernicus forecast against the rule “tomorrow = today”:</span>
-        <span><span class="pill better">better</span></span>
-        <span><span class="pill similar">similar</span></span>
-        <span><span class="pill worse">worse</span></span>
-      </div>
+      <div class="legend" id="maplegend" style="margin-top:8px"></div>
     </div>
     <div class="card" id="detail"></div>
   </div>
@@ -219,13 +215,23 @@ function trust(){
     'This page says nothing about health effects or legal limits.</li></ul>';
 }
 
+function legend(){
+  const used = new Set(S.map(s => s.latest_obs_band.key));
+  document.getElementById('maplegend').innerHTML =
+    '<span>Map colour: the latest <b>measured</b> daily mean PM2.5 at the station, µg/m³ (bands of the EEA European Air Quality Index; ' +
+    'the EEA applies them to hourly values):</span>' +
+    D.pm25_bands.filter(b => b.key !== 'no_data' || used.has('no_data')).map(b =>
+      '<span><span class="dot" style="background:' + b.color + '"></span>' + esc(b.label) + (b.range ? ' ' + b.range : '') + '</span>').join('');
+}
+
 function map(){
   if (typeof L === 'undefined') { document.getElementById('map').style.display = 'none'; return; }
   const m = L.map('map', {scrollWheelZoom: false}).setView([54, 12], 4);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 12, attribution: '© OpenStreetMap contributors'}).addTo(m);
-  S.forEach(s => { const v = s.archive_365.verdict;
-    markers[s.id] = L.circleMarker([s.lat, s.lon], {radius: 8, color: '#ffffff', weight: 1, fillColor: COL[v], fillOpacity: 0.95})
-      .addTo(m).bindTooltip(esc(s.city) + ': ' + f1(best(s)) + ' µg/m³ tomorrow (' + (hasCorr(s) ? 'corrected' : 'raw, no correction today') + ') · raw forecast: ' + LAB[v])
+  S.forEach(s => { const b = s.latest_obs_band, o = s.latest_obs || {};
+    const measured = b.key === 'no_data' ? b.label.toLowerCase() : f1(o.pm25) + ' µg/m³ measured on ' + o.date + ' (' + b.label + ')';
+    markers[s.id] = L.circleMarker([s.lat, s.lon], {radius: 8, color: '#ffffff', weight: 1, fillColor: b.color, fillOpacity: 0.95})
+      .addTo(m).bindTooltip(esc(s.city) + ': ' + measured + ' · tomorrow ' + f1(best(s)) + ' µg/m³ (' + (hasCorr(s) ? 'corrected' : 'raw, no correction today') + ' forecast)')
       .on('click', () => { sel = s.id; detail(); }); });
   const fit = () => { m.invalidateSize(); if (S.length) m.fitBounds(L.latLngBounds(S.map(s => [s.lat, s.lon])).pad(0.08)); };
   fit(); setTimeout(fit, 150); window.addEventListener('load', fit);
@@ -235,7 +241,7 @@ document.getElementById('foot').innerHTML = 'Measurements: European Environment 
   'Forecast: Copernicus Atmosphere Monitoring Service (CAMS) European air quality forecasts, via Open-Meteo. ' +
   'Generated using Copernicus Atmosphere Monitoring Service information. Code and method: ' +
   '<a href="https://github.com/geoworldlook/air-check">github.com/geoworldlook/air-check</a>.';
-kpis(); table(); map(); detail(); trust();
+kpis(); table(); legend(); map(); detail(); trust();
 </script>
 </body>
 </html>

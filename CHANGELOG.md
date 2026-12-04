@@ -2,6 +2,19 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.4.0 - 2026-12-04
+
+- **Map colour = measured PM2.5.** Before, the panel map showed the verdict of the raw forecast and the website map
+  the verdict of the corrected forecast (green for 26 of 27 cities), which read as "the air is clean". Now each point
+  takes the colour of the latest measured daily mean PM2.5 at the station, in the bands of the EEA European Air
+  Quality Index (2024 revision: Good 0–5, Fair 5–15, Moderate 15–50, Poor 50–90, Very poor 90–140, Extremely poor
+  above 140 µg/m³). The EEA applies these bands to hourly values; the panel says that it uses them for the daily
+  mean. A measurement older than 4 days (`FRESH_DAYS`) gives a grey "no measurement" point, never "Good".
+- Bands in `config.PM25_BANDS`. New fields: `latest_obs_band` per station and `pm25_bands` (legend) in
+  `aircheck_data.json`; `reading_band`, `reading_band_label`, `color` in `map_points.geojson` (additive; `status`
+  and `raw_status` unchanged). The panel legend is generated from `pm25_bands`.
+- Verdicts (better / similar / worse) stay in the table and the city card. Calculations unchanged.
+
 ## 1.3.0 - 2026-11-30
 
 - **A day without a correction is no longer stored as corrected.** `correct.mos` has a new `fallback` flag. The
