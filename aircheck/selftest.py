@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, core, correct, pipeline, registry
+from . import config, core, correct, pipeline, publish, registry
 from .sources import cams, eea
 
 TODAY = dt.date(2026, 11, 14)
@@ -142,6 +142,15 @@ def unit_tests() -> None:
     changed2 = truth.copy()
     changed2.iloc[149] += 50.0
     check(np.isclose(c2.iloc[150], correct.mos(changed2, fc, 2).iloc[150]), "lag = 2: pomiar z wczoraj nie wpływa na dzisiejszą korektę")
+    def band(v, d="2026-12-02"):
+        return publish.pm25_band({"pm25": v, "date": d}, "2026-12-03")["key"]
+
+    check([band(v) for v in (0.0, 5.0, 5.1, 15.0, 41.4, 50.0, 90.0, 140.0, 300.0)] ==
+          ["good", "good", "fair", "fair", "moderate", "moderate", "poor", "very_poor", "extremely_poor"],
+          "mapa: przedziały PM2.5 według indeksu EEA, granice włącznie")
+    check(band(12.0, "2026-11-28") == "no_data" and band(None) == "no_data" and band(float("nan")) == "no_data"
+          and publish.pm25_band(None, "2026-12-03")["key"] == "no_data", "mapa: brak świeżego pomiaru = szary, nie „good”")
+    check(band(12.0, "2026-11-29") == "fair", "mapa: pomiar sprzed 4 dni jeszcze świeży (jak bramka)")
 
 
 def repo_checks() -> None:
@@ -203,6 +212,10 @@ def pipeline_test(work: Path) -> None:
     check("XX0001A" in html and "/*DATA*/" not in html and "leaflet" in html.lower(), "panel zawiera dane i mapę")
     geo = json.loads((P.showcase / "map_points.geojson").read_text(encoding="utf-8"))
     check(len(geo["features"]) == 4 and geo["features"][0]["properties"]["title"].startswith("Air Check"), "punkty mapy")
+    keys = {b["key"] for b in data["pm25_bands"]}
+    check(all(f["properties"]["reading_band"] in keys and f["properties"]["color"].startswith("#") for f in geo["features"]),
+          "punkty mapy: kolor według zmierzonego PM2.5")
+    check(all(s["latest_obs_band"]["key"] in keys for s in data["stations"]) and "maplegend" in html, "panel: legenda PM2.5")
     # trzeci przebieg po 80 dniach na żywo: prognoza D+1 dobrej stacji ma werdykt, test ma policzone stacje
     src = FakeSources(TODAY)
     for i in range(2, 100):
