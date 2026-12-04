@@ -142,7 +142,9 @@ def unit_tests() -> None:
     changed2 = truth.copy()
     changed2.iloc[149] += 50.0
     check(np.isclose(c2.iloc[150], correct.mos(changed2, fc, 2).iloc[150]), "lag = 2: pomiar z wczoraj nie wpływa na dzisiejszą korektę")
-    band = lambda v, d="2026-12-02": publish.pm25_band({"pm25": v, "date": d}, "2026-12-03")["key"]
+    def band(v, d="2026-12-02"):
+        return publish.pm25_band({"pm25": v, "date": d}, "2026-12-03")["key"]
+
     check([band(v) for v in (0.0, 5.0, 5.1, 15.0, 41.4, 50.0, 90.0, 140.0, 300.0)] ==
           ["good", "good", "fair", "fair", "moderate", "moderate", "poor", "very_poor", "extremely_poor"],
           "mapa: przedziały PM2.5 według indeksu EEA, granice włącznie")
