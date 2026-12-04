@@ -54,10 +54,20 @@ def band_legend() -> list:
     return out + [{"key": key, "label": label, "color": color, "range": "", "upper": None}]
 
 
+def forecast_attribution(run_date: str) -> str:
+    """Uznanie autorstwa prognoz CAMS według licencji Copernicus: średnie dobowe w punktach stacji = dane zmienione."""
+    return (f"Forecast: contains modified Copernicus Atmosphere Monitoring Service information "
+            f"{config.ARCHIVE_START[:4]}–{run_date[:4]}: CAMS European air quality forecasts, retrieved through Open-Meteo, "
+            "daily means at the station locations computed by Air Check (the corrected forecast is Air Check's own "
+            "regression on top of them). Neither the European Commission nor ECMWF is responsible for any use that may "
+            "be made of the Copernicus information or data it contains.")
+
+
 def with_bands(result: Dict) -> Dict:
     """Kopia wyniku z przedziałem PM2.5 przy każdej stacji (latest_obs_band) i legendą (pm25_bands)."""
     out = dict(result)
     out["pm25_bands"] = band_legend()
+    out["attribution"] = forecast_attribution(result["run_date"])
     out["stations"] = [{**s, "latest_obs_band": pm25_band(s.get("latest_obs"), result["run_date"])}
                        for s in result["stations"]]
     return out

@@ -251,7 +251,7 @@ function legend(){
     'Air Quality Index; the EEA applies them to hourly values). ' + (H.verified_until ? 'Measurements after ' + H.verified_until +
     ' are preliminary (not yet verified by the national networks).' : '') + '</span>' +
     H.bands.filter(b => b.key !== 'no_data' || used.has('no_data')).map(b =>
-      '<span><span class="dot" style="background:' + b.color + '"></span>' + esc(b.label) + (b.range ? ' ' + b.range : '') + '</span>').join('') +
+      '<span><span class="dot" style="background:' + b.color + '"></span>' + esc(b.key === 'no_data' && day !== NDAYS - 1 ? 'No measurement that day' : b.label) + (b.range ? ' ' + b.range : '') + '</span>').join('') +
     (overlay ? '<span>Background: same colours, CAMS reanalysis (model, about 10 km), drawn paler.</span>' : '');
 }
 
@@ -328,8 +328,7 @@ function map(){
 }
 
 document.getElementById('foot').innerHTML = 'Measurements: European Environment Agency (EEA), Air Quality e-Reporting, reported by the national networks. ' +
-  'Forecast: Copernicus Atmosphere Monitoring Service (CAMS) European air quality forecasts, via Open-Meteo. ' +
-  'Generated using Copernicus Atmosphere Monitoring Service information. ' + (R ? esc(R.attribution) + ' ' : '') + 'Code and method: ' +
+  esc(D.attribution) + ' ' + (R ? esc(R.attribution) + ' ' : '') + 'Code and method: ' +
   '<a href="https://github.com/geoworldlook/air-check">github.com/geoworldlook/air-check</a>.';
 kpis(); table(); map(); timebar(); detail(); trust();
 </script>
