@@ -2,7 +2,7 @@
  "dataset": "cams-europe-air-quality-reanalyses",
  "doi": "10.24381/7cc0465a",
  "label": "CAMS European reanalysis: a model ensemble with EEA station measurements assimilated, about 10 km, daily mean of hourly values. A model estimate, not a measurement.",
- "attribution": "Background: Copernicus Atmosphere Monitoring Service (CAMS) European air quality reanalyses, Atmosphere Data Store, doi:10.24381/7cc0465a. Generated using Copernicus Atmosphere Monitoring Service information; neither the European Commission nor ECMWF is responsible for any use of it.",
+ "attribution": "Background contains modified Copernicus Atmosphere Monitoring Service information 2022–2025: CAMS European air quality reanalyses (Atmosphere Data Store, doi:10.24381/7cc0465a), daily means computed, cropped, averaged to 0.2° and drawn as coloured images by Air Check. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.",
  "path": "reanalysis/{year}/{date}.png",
  "bounds": [
   [

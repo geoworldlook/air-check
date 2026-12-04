@@ -40,9 +40,18 @@ from . import config
 
 LABEL = ("CAMS European reanalysis: a model ensemble with EEA station measurements assimilated, about 10 km, "
          "daily mean of hourly values. A model estimate, not a measurement.")
-ATTRIBUTION = ("Background: Copernicus Atmosphere Monitoring Service (CAMS) European air quality reanalyses, "
-               f"Atmosphere Data Store, doi:{config.REANALYSIS_DOI}. Generated using Copernicus Atmosphere Monitoring "
-               "Service information; neither the European Commission nor ECMWF is responsible for any use of it.")
+DISCLAIMER = ("Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus "
+              "information or data it contains.")
+
+
+def attribution(years) -> str:
+    """Uznanie autorstwa według licencji Copernicus (pkt 1.3 / 5.1): dane zmienione, więc „Contains modified …”."""
+    ys = sorted(int(y) for y in years)
+    span = f"{ys[0]}" if ys[0] == ys[-1] else f"{ys[0]}–{ys[-1]}"
+    return (f"Background contains modified Copernicus Atmosphere Monitoring Service information {span}: CAMS European "
+            f"air quality reanalyses (Atmosphere Data Store, doi:{config.REANALYSIS_DOI}), daily means computed, "
+            f"cropped, averaged to {0.1 * config.REANALYSIS_COARSEN:.1f}° and drawn as coloured images by Air Check. "
+            + DISCLAIMER)
 
 
 # ---------------------------------------------------------------- pobranie
@@ -223,7 +232,7 @@ def update_index(out_dir: Path, year: int, month_results: List[Dict]) -> Dict:
     path = out_dir / "index.json"
     idx = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {
         "dataset": config.REANALYSIS_DATASET, "doi": config.REANALYSIS_DOI, "label": LABEL,
-        "attribution": ATTRIBUTION, "path": "reanalysis/{year}/{date}.png", "bounds": None,
+        "attribution": None, "path": "reanalysis/{year}/{date}.png", "bounds": None,
         "resolution_deg": round(0.1 * config.REANALYSIS_COARSEN, 2), "years": {}}
     bnds = {json.dumps(r["bounds"]) for r in month_results if r["bounds"]}
     if len(bnds) != 1:
@@ -240,6 +249,7 @@ def update_index(out_dir: Path, year: int, month_results: List[Dict]) -> Dict:
         "vs_stations": agreement(pairs),
         "processed": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
     idx["years"] = dict(sorted(idx["years"].items()))
+    idx["attribution"] = attribution(idx["years"])
     path.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
     return idx
 

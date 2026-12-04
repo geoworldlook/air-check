@@ -65,7 +65,10 @@ def test_reanalysis_month(tmp_path: Path) -> None:
     y = idx["years"]["2025"]
     assert y["type"] == config.REANALYSIS_TYPE[2025] and y["days"] == res["days"] and y["missing"] == res["missing"]
     assert y["vs_stations"]["n"] == 2 and abs(y["vs_stations"]["bias"] - 1.5) < 1e-6
-    assert json.loads((out / "index.json").read_text(encoding="utf-8"))["path"] == "reanalysis/{year}/{date}.png"
+    saved = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert saved["path"] == "reanalysis/{year}/{date}.png"
+    assert saved["attribution"].startswith("Background contains modified Copernicus Atmosphere Monitoring Service "
+                                           "information 2025:") and "Neither the European Commission nor ECMWF" in saved["attribution"]
 
 
 def test_reanalysis_needs_key(monkeypatch, tmp_path: Path) -> None:

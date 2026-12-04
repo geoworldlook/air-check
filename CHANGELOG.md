@@ -2,6 +2,17 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.5.1 - 2026-12-04
+
+- **Copernicus attribution as the licence asks** (CAMS licence, points 1.2–1.3): "Contains modified Copernicus
+  Atmosphere Monitoring Service information [years]" with what was changed, plus "Neither the European Commission nor
+  ECMWF is responsible…", for the forecast (`attribution` in `aircheck_data.json`) and for the reanalysis background
+  (`attribution` in `reanalysis/index.json`, rebuilt from the years present).
+- Reanalysis background downloaded for 2022–2025 (2022–2023 validated, 2024–2025 interim): 1,461 days, none
+  skipped, about 4 MB of images. At the 27 stations, per year: mean difference +0.5 to +0.9 µg/m³, correlation
+  0.90–0.92 (about 9,600 station-days a year; not independent, the stations are assimilated).
+- Legend: a grey dot on a past day reads "No measurement that day".
+
 ## 1.5.0 - 2026-12-04
 
 - **History on the map.** A time slider (day by day, jump to a month, play) shows the measured daily mean PM2.5 at
