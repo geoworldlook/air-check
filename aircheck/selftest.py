@@ -216,6 +216,16 @@ def pipeline_test(work: Path) -> None:
     check(all(f["properties"]["reading_band"] in keys and f["properties"]["color"].startswith("#") for f in geo["features"]),
           "punkty mapy: kolor według zmierzonego PM2.5")
     check(all(s["latest_obs_band"]["key"] in keys for s in data["stations"]) and "maplegend" in html, "panel: legenda PM2.5")
+    hist = json.loads((P.showcase / "aircheck_history.json").read_text(encoding="utf-8"))
+    n_days = (dt.date.fromisoformat(hist["end"]) - dt.date.fromisoformat(hist["start"])).days + 1
+    check(hist["start"] == config.START and set(hist["stations"]) == set(by) and
+          all(len(v) == n_days for v in hist["stations"].values()) and "history" not in data,
+          "historia: jedna wartość na dobę dla każdej stacji, osobny plik")
+    o1 = obs[(obs["station"] == "XX0001A") & (obs["stuck"] == 0)].set_index("date")["pm25"]
+    d0 = o1.index[5]
+    check(hist["stations"]["XX0001A"][(d0.date() - dt.date.fromisoformat(hist["start"])).days] == round(float(o1.iloc[5]), 1),
+          "historia: wartość z tabeli pomiarów w dobrym dniu")
+    check('id="history"' in html and "/*HISTORY*/" not in html and "/*REANALYSIS*/" not in html, "panel: historia wbudowana")
     # trzeci przebieg po 80 dniach na żywo: prognoza D+1 dobrej stacji ma werdykt, test ma policzone stacje
     src = FakeSources(TODAY)
     for i in range(2, 100):

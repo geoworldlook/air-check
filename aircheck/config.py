@@ -39,6 +39,21 @@ LIVE_TEST_A2_START = "2026-11-18"
 PROTOCOL_A2 = Path("docs") / "evidence" / "A2_protokol_korekta.md"
 PROTOCOL_A2_SHA256 = "45a8fce0a7aa5bee6b5a865996604b97d3b29dc81aa0461170a0d230ed8f9c90"
 
+# Historia na mapie (suwak czasu): dzienne pomiary stacji od START do ostatniego pomiaru (aircheck_history.json).
+# Tło mapy: reanaliza europejska CAMS (zbiór ADS cams-europe-air-quality-reanalyses, mediana zespołu modeli z
+# asymilacją pomiarów EEA, 0,1°). To model, nie pomiar. Średnia dobowa z godzin UTC, jak dla stacji.
+REANALYSIS_DATASET = "cams-europe-air-quality-reanalyses"
+REANALYSIS_URL = "https://ads.atmosphere.copernicus.eu/api"
+REANALYSIS_DOI = "10.24381/7cc0465a"
+# Rodzaj reanalizy dla roku: validated (pomiary zweryfikowane) albo interim (pomiary wstępne, rok po roku).
+# Stan do sprawdzenia w ADS przy pierwszym pobraniu: zła wartość = błąd żądania, nie cicha zamiana.
+REANALYSIS_TYPE = {2022: "validated_reanalysis", 2023: "validated_reanalysis",
+                   2024: "interim_reanalysis", 2025: "interim_reanalysis"}
+REANALYSIS_BBOX = (-6.0, 36.0, 32.0, 68.0)   # lon_min, lat_min, lon_max, lat_max: stacje Air Check z zapasem
+REANALYSIS_COARSEN = 2                       # 0,1° -> 0,2°: lżejsze obrazki (ok. 10 KB na dobę)
+REANALYSIS_ALPHA = 150                       # przezroczystość tła 0–255, żeby kropki stacji były na wierzchu
+REANALYSIS_MIN_HOURS = 24                    # doba z mniejszą liczbą godzin = brak obrazka (jawnie w indeksie)
+
 
 @dataclass(frozen=True)
 class Paths:
@@ -59,6 +74,10 @@ class Paths:
     @property
     def showcase(self) -> Path:
         return self.root / "docs" / "showcase"
+
+    @property
+    def reanalysis(self) -> Path:
+        return self.root / "docs" / "showcase" / "reanalysis"
 
     def ensure(self) -> "Paths":
         for p in (self.obs, self.forecast, self.logs, self.showcase):

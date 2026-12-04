@@ -9,6 +9,7 @@ Polecenia Air Check:
     python -m aircheck selftest                                      testy bez sieci (tak samo w CI)
     python -m aircheck settings                                      ustawienia i stan ostatniego przebiegu
     python -m aircheck stations   [--write]                          propozycja rejestru stacji z metadanych EEA
+    python -m aircheck reanalysis --year RRRR [--months 1 2 ...]     tło mapy historii z reanalizy CAMS (klucz ADS_KEY)
 
 Kody wyjścia `run`: 0 = opublikowano, 2 = bramka jakości zatrzymała publikację, 1 = błąd.
 """
@@ -74,6 +75,10 @@ def main(argv=None) -> int:
     sub.add_parser("settings")
     p = sub.add_parser("stations")
     p.add_argument("--write", action="store_true")
+    p = sub.add_parser("reanalysis")
+    p.add_argument("--year", type=int, required=True)
+    p.add_argument("--months", type=int, nargs="+")
+    p.add_argument("--root")
     a = ap.parse_args(argv)
 
     if a.cmd in ("run", "backfill", "render"):
@@ -87,6 +92,9 @@ def main(argv=None) -> int:
     if a.cmd == "selftest":
         from . import selftest
         return selftest.main()
+    if a.cmd == "reanalysis":
+        from . import reanalysis
+        return reanalysis.run(a.year, a.months, a.root)
     if a.cmd == "settings":
         return settings()
     if a.cmd == "stations":

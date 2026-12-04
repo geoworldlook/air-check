@@ -1,0 +1,66 @@
+# Background layer for the history map: one year of the CAMS European air quality reanalysis -> daily PNG files in
+# docs/showcase/reanalysis/ and index.json. Started by hand, once per year (the interim reanalysis of year N comes out
+# early in year N+1, the validated one about a year later). Needs the repository secret ADS_KEY (Atmosphere Data
+# Store API key; the dataset licence must be accepted once on the ADS website). The panel is rebuilt by the next
+# daily run, which embeds the updated index.
+name: reanalysis
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Year (must be listed in REANALYSIS_TYPE in aircheck/config.py)"
+        required: true
+      months:
+        description: "Optional months for a trial run, e.g. '6 7 8' (empty = whole year)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reanalysis
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[reanalysis]"
+      - name: Download and process
+        env:
+          ADS_KEY: ${{ secrets.ADS_KEY }}
+          YEAR: ${{ inputs.year }}
+          MONTHS: ${{ inputs.months }}
+        run: |
+          if [ -n "$MONTHS" ]; then
+            python -m aircheck reanalysis --year "$YEAR" --months $MONTHS
+          else
+            python -m aircheck reanalysis --year "$YEAR"
+          fi
+          python -m aircheck render
+      - name: Commit and push
+        env:
+          YEAR: ${{ inputs.year }}
+        run: |
+          git config user.name "Dawid"
+          git config user.email "160788003+geoworldlook@users.noreply.github.com"
+          git add docs/showcase
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "auto: reanaliza CAMS $YEAR"
+          ok=0
+          for attempt in 1 2 3; do
+            if git pull --rebase && git push; then ok=1; break; fi
+            sleep 5
+          done
+          test "$ok" = 1
