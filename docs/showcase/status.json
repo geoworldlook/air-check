@@ -1,7 +1,7 @@
 {
  "project": "air-check",
- "updated": "2026-12-08T21:38Z",
- "run_date": "2026-12-08",
+ "updated": "2026-12-09T00:21Z",
+ "run_date": "2026-12-09",
  "gate": {
   "passed": true,
   "fresh_stations": 25,
@@ -50,7 +50,7 @@
    "H-A3": "confirmed",
    "H-A4": "confirmed"
   },
-  "live_pairs_max": 23,
+  "live_pairs_max": 24,
   "first_issue": "2026-11-14",
   "model_run": "2026-12-08T00:00Z"
  },
@@ -59,7 +59,7 @@
    "2026-11-16",
    "2027-02-13"
   ],
-  "days_elapsed": 22,
+  "days_elapsed": 23,
   "days_total": 90,
   "final": false,
   "H-A1": {
@@ -85,7 +85,7 @@
    "2026-11-18",
    "2027-02-15"
   ],
-  "days_elapsed": 20,
+  "days_elapsed": 21,
   "days_total": 90,
   "final": false,
   "H-A3": {
