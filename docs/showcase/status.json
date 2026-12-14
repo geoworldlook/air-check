@@ -1,10 +1,10 @@
 {
  "project": "air-check",
- "updated": "2026-12-14T04:37Z",
+ "updated": "2026-12-14T08:17Z",
  "run_date": "2026-12-14",
  "gate": {
   "passed": true,
-  "fresh_stations": 24,
+  "fresh_stations": 25,
   "stations": 27,
   "forecast_stations": 27,
   "problems": []
