@@ -1,6 +1,6 @@
 {
  "project": "air-check",
- "updated": "2026-12-16T08:51Z",
+ "updated": "2026-12-16T19:42Z",
  "run_date": "2026-12-16",
  "gate": {
   "passed": true,
@@ -46,13 +46,13 @@
    "median_rmse_corrected": 3.95,
    "median_rmse_persistence": 5.16,
    "days_without_correction": 0,
-   "days_corrected": 9320,
+   "days_corrected": 9325,
    "H-A3": "confirmed",
    "H-A4": "confirmed"
   },
   "live_pairs_max": 31,
   "first_issue": "2026-11-14",
-  "model_run": "2026-12-15T00:00Z"
+  "model_run": "2026-12-16T00:00Z"
  },
  "test": {
   "window": [
