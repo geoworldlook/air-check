@@ -1,6 +1,6 @@
 {
  "project": "air-check",
- "updated": "2026-12-22T01:02Z",
+ "updated": "2026-12-22T17:18Z",
  "run_date": "2026-12-22",
  "gate": {
   "passed": true,
@@ -39,6 +39,8 @@
    "stations": 27,
    "raw_beats_persistence": 13,
    "corrected_beats_persistence": 27,
+   "corrected_lag2_beats_persistence": 25,
+   "median_rmse_corrected_lag2": 4.74,
    "corrected_beats_raw": 27,
    "median_skill_raw": -0.025,
    "median_skill_corrected": 0.46,
@@ -52,7 +54,7 @@
   },
   "live_pairs_max": 37,
   "first_issue": "2026-11-14",
-  "model_run": "2026-12-21T00:00Z"
+  "model_run": "2026-12-22T00:00Z"
  },
  "test": {
   "window": [
