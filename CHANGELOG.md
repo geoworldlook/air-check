@@ -2,6 +2,23 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.5.2 - 2026-12-22
+
+- **Zero forecasts are rejected.** On 2026-12-15 the provider returned 0.0 µg/m³ for every station and two runs
+  published it for a few hours. A daily mean of zero, below zero or empty is now dropped before saving (the lowest
+  value in the whole archive is 0.95 µg/m³). If nothing is left, the run fails loudly and the earlier forecast of the
+  day and the panel stay as they were. The quality gate now counts stations with a forecast for tomorrow.
+- **A newer forecast gets a new correction.** When a later run of the same day saved a newer raw forecast, the corrected
+  value stayed from the first run. In 171 of 823 station-days the saved correction is off by more than 1 µg/m³. The
+  correction is now recomputed together with the raw forecast. Saved values are not rewritten: the deviation, the
+  recomputed values and the rule for the final verdict are in `docs/evidence/A2_odstepstwa.md`.
+- **Backtest and tomorrow told apart.** "27 of 27 cities" comes from the hold-out year, where the correction knows the
+  measurement of the day before. The forecast for tomorrow only has the one from two days before the target day. The same year
+  with that older measurement gives 25 of 27 cities and a median error of 4.7 instead of 4.0 µg/m³ (descriptive, not
+  part of the protocol). Panel and README now say so. New fields: `holdout.corrected_lag2` per station,
+  `corrected_lag2_beats_persistence` and `median_rmse_corrected_lag2` in the summary (additive).
+- Station name fixed: Milano Pascal Città Studi (broken character).
+
 ## 1.5.1 - 2026-12-04
 
 - **Copernicus attribution as the licence asks** (CAMS licence, points 1.2–1.3): "Contains modified Copernicus

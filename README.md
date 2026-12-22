@@ -3,7 +3,7 @@
 [![selftest](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/selftest.yml)
 [![daily](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml/badge.svg)](https://github.com/geoworldlook/air-check/actions/workflows/daily.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Version](https://img.shields.io/badge/version-1.5.1-green)
+![Version](https://img.shields.io/badge/version-1.5.2-green)
 
 Air Check tests the daily fine-dust (PM2.5) forecast of the
 [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) (CAMS) against official ground stations
@@ -20,6 +20,9 @@ if it beats this rule.
   Torino it is much worse than the rule, mostly because it is too high in winter.
 - The **corrected** forecast beats the rule in **27 of 27 cities** and beats the raw forecast in 27 of 27. The median
   error falls from 5.5 to 4.0 µg/m³ (the rule: 5.2). In Katowice the error falls from 18.8 to 4.8 µg/m³.
+- This is a backtest: it knows the measurement of the day before. The forecast for tomorrow only has the one from two
+  days before the target day. With that older measurement the corrected forecast beats the rule in **25 of 27** cities (not in Grenoble
+  and Annecy) and the median error is 4.7 µg/m³ (computed later, descriptive).
 - The correction method was chosen on earlier data and fixed in a protocol before the hold-out year was computed.
   Two live tests with rules fixed in advance are running until February 2027.
 
@@ -30,7 +33,7 @@ if it beats this rule.
 | **Problem** | CAMS forecasts air quality for all of Europe, but a person cannot see how good the forecast is in their own city. In cities with heavy winter smog the raw forecast is often worse than assuming that tomorrow will be like today. |
 | **User** | Residents, journalists and city staff who read smog forecasts; people who use CAMS data in apps and reports. |
 | **Solution** | A small pipeline that runs every day without a person: station measurements (EEA) + today's CAMS forecast → data quality gate → station-level correction → scores → public panel and map points. The state is a few small CSV tables in this repository, so the run needs only GitHub Actions. |
-| **Evidence** | 27 cities in 6 countries, daily mean PM2.5, about 300–365 compared days per city in the hold-out year. Corrected forecast better than persistence in 27 of 27 cities and better than the raw forecast in 27 of 27 (both rules of protocol A2 confirmed); raw forecast better than persistence in 13 of 27. |
+| **Evidence** | 27 cities in 6 countries, daily mean PM2.5, about 300–365 compared days per city in the hold-out year. Corrected forecast better than persistence in 27 of 27 cities and better than the raw forecast in 27 of 27 (both rules of protocol A2 confirmed); 25 of 27 with the older measurement that a real forecast for tomorrow has; raw forecast better than persistence in 13 of 27. |
 | **Status** | Runs every day without manual work. Live confirmation tests for the raw forecast (protocol A1) and the corrected forecast (protocol A2) are in progress. Self-assessed technology readiness: TRL 4–5 (working end to end on real data; not yet tested with users). |
 | **Limits** | One station per city and one pollutant (PM2.5). A station is a point; the forecast is a square of about 10 km. The archive holds forecasts with a lead time below one day, so a true day-ahead forecast is harder; only the live tests measure it. The correction needs fresh station data. No statement about health effects or legal limits. |
 | **Next** | Verdicts of the live tests in February 2027; forecasts read directly from the Copernicus Atmosphere Data Store; more pollutants (PM10, NO2); national real-time feeds for cities missing from the EEA feed. |
@@ -42,7 +45,7 @@ Hold-out year 2025-11-16 to 2026-11-15. RMSE is the typical error in µg/m³. Sk
 
 | | Raw Copernicus forecast | Corrected forecast | "Tomorrow = today" |
 |---|---|---|---|
-| Cities where it beats the rule | 13 of 27 | **27 of 27** | — |
+| Cities where it beats the rule | 13 of 27 | **27 of 27** (25 of 27 with the older measurement used for tomorrow) | — |
 | Median error (RMSE) | 5.5 | **4.0** | 5.2 |
 | Median skill | −0.03 | **0.46** | 0 |
 

@@ -102,6 +102,17 @@ def update_obs(st: pd.DataFrame, P: config.Paths, src: Sources, backfill: bool, 
     return d
 
 
+def drop_invalid(fc: pd.DataFrame, what: str, log: Callable) -> pd.DataFrame:
+    """Odrzuca prognozy bez sensu fizycznego: średnia dobowa PM2.5 równa zeru, ujemna albo pusta. Dostawca zwracał
+    same zera, gdy jego przebieg nie był gotowy (2026-12-15); w całym archiwum najniższa wartość to 0,95 µg/m³."""
+    if fc.empty:
+        return fc
+    bad = ~(fc["pm25"] > 0)
+    if bad.any():
+        log(f"uwaga: {what}: odrzucono {int(bad.sum())} z {len(fc)} wartości (zero, ujemna albo brak)")
+    return fc[~bad]
+
+
 def update_archive(st: pd.DataFrame, P: config.Paths, src: Sources, today: dt.date, backfill: bool,
                    log: Callable) -> pd.DataFrame:
     """Prognozy z archiwum dostawcy: całość przy rekonstrukcji, potem ostatnie 10 dni (samonaprawa dziur)."""
@@ -117,6 +128,7 @@ def update_archive(st: pd.DataFrame, P: config.Paths, src: Sources, today: dt.da
             new.append(src.fc_archive(fresh, config.ARCHIVE_START, end))
         start = (old["date"].max() - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
         new.append(src.fc_archive(st[st["id"].isin(known)], start, end))
+    new = [drop_invalid(p, "archiwum prognoz", log) for p in new]
     parts = [p for p in new if len(p)] + ([old] if len(old) else [])
     if not parts:
         raise RuntimeError("brak prognoz z archiwum")
@@ -132,9 +144,9 @@ def update_archive(st: pd.DataFrame, P: config.Paths, src: Sources, today: dt.da
 def update_live(st: pd.DataFrame, P: config.Paths, src: Sources, today: dt.date, log: Callable) -> pd.DataFrame:
     """Prognoza wydana dziś, zapisana z datą wydania (issue_date) i wyprzedzeniem w dniach (lead)."""
     old = read_table(P.forecast, "live", ["issue_date", "date"])
-    fc = src.fc_live(st)
-    if fc.empty:
-        raise RuntimeError("brak dzisiejszej prognozy")
+    fc = drop_invalid(src.fc_live(st), "prognoza na żywo", log)
+    if fc.empty:                                             # wcześniejszy zapis z tego dnia zostaje nietknięty
+        raise RuntimeError("brak dzisiejszej prognozy (dostawca nie zwrócił żadnej wartości dodatniej)")
     fc["date"] = pd.to_datetime(fc["date"])
     fc["issue_date"] = pd.Timestamp(today)
     fc["lead"] = (fc["date"] - fc["issue_date"]).dt.days
@@ -144,9 +156,14 @@ def update_live(st: pd.DataFrame, P: config.Paths, src: Sources, today: dt.date,
     if len(old) and "pm25_corr" not in old:
         old["pm25_corr"] = float("nan")
     fc["pm25_corr"] = float("nan")
-    if len(old):                                             # ponowny przebieg tego samego dnia zachowuje zapisaną korektę
+    if len(old):
+        # Ponowny przebieg tego samego dnia zachowuje zapisaną korektę tylko wtedy, gdy prognoza surowa się nie zmieniła.
+        # Nowsza prognoza dostaje nową korektę (add_live_correction): protokół A2 §5 zapisuje obie razem.
         key = ["issue_date", "date", "station"]
-        fc = fc.drop(columns="pm25_corr").merge(old[key + ["pm25_corr"]], on=key, how="left")
+        prev = old[key + ["pm25", "pm25_corr"]].rename(columns={"pm25": "pm25_prev"})
+        fc = fc.drop(columns="pm25_corr").merge(prev, on=key, how="left")
+        fc["pm25_corr"] = fc["pm25_corr"].where(fc["pm25"].round(2) == fc["pm25_prev"].round(2))
+        fc = fc.drop(columns="pm25_prev")
     d = pd.concat([fc] + ([old] if len(old) else []), ignore_index=True)
     d = d.drop_duplicates(["issue_date", "date", "station"], keep="first")
     d = d[d["station"].isin(set(st["id"]))]
@@ -200,12 +217,12 @@ def gate(st: pd.DataFrame, obs: pd.DataFrame, live: pd.DataFrame, today: dt.date
     limit = pd.Timestamp(today) - pd.Timedelta(days=config.FRESH_DAYS)
     fresh = int((last >= limit).sum())
     share = fresh / max(1, len(st))
-    today_fc = live[live["issue_date"] == pd.Timestamp(today)]["station"].nunique()
+    today_fc = live[(live["issue_date"] == pd.Timestamp(today)) & (live["lead"] == 1)]["station"].nunique()
     problems = []
     if share < config.GATE_MIN_FRESH_SHARE:
         problems.append(f"świeży pomiar ma tylko {fresh} z {len(st)} stacji")
     if today_fc < 0.9 * len(st):
-        problems.append(f"dzisiejsza prognoza jest tylko dla {today_fc} z {len(st)} stacji")
+        problems.append(f"dzisiejsza prognoza na jutro jest tylko dla {today_fc} z {len(st)} stacji")
     return {"passed": not problems, "fresh_stations": fresh, "stations": int(len(st)),
             "forecast_stations": int(today_fc), "problems": problems}
 
@@ -315,8 +332,11 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
             idx_all = pd.date_range(f_arch.index.min(), yesterday)
             c_arch = correct.mos(o.reindex(idx_all), f_arch[sid].reindex(idx_all), lag=1, window=config.MOS_WINDOW,
                                  fallback=False)
+            # Opisowo, poza protokołem: ta sama korekta z pomiarem sprzed dwóch dni, jak w prognozie na jutro.
+            c_arch2 = correct.mos(o.reindex(idx_all), f_arch[sid].reindex(idx_all), lag=2, window=config.MOS_WINDOW,
+                                  fallback=False)
         else:
-            c_arch = pd.Series(dtype=float)
+            c_arch = c_arch2 = pd.Series(dtype=float)
         xc = core.paired(o, c_arch)
         xc365 = _win(xc, today, 365)
         c365 = core.scores(xc365, config.THRESHOLD)
@@ -324,6 +344,8 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
         xa_h, xc_h = xa[(xa.index >= h0) & (xa.index <= h1)], xc[(xc.index >= h0) & (xc.index <= h1)]
         raw_h = core.scores(xa_h, config.THRESHOLD)
         cor_h = core.scores(xc_h, config.THRESHOLD)
+        x2 = core.paired(o, c_arch2)
+        cor2_h = core.scores(x2[(x2.index >= h0) & (x2.index <= h1)], config.THRESHOLD)
         # surowa na tych samych dniach co skorygowana: porównanie korekty z prognozą surową (H-A4) bez dni,
         # w których korekty nie było
         raw_same = core.scores(xa_h[xa_h.index.isin(xc_h.index)], config.THRESHOLD)
@@ -359,7 +381,7 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
                          "today": _num(nxt.get(0)), "tomorrow": _num(nxt.get(1)), "day2": _num(nxt.get(2)),
                          "tomorrow_corrected": corr_val, "correction_note": corr_note},
             "corrected_365": {**c365, "skill_ci": [clo, chi], "verdict": core.verdict(c365, clo, chi, config.MIN_PAIRS)},
-            "holdout": {"raw": raw_h, "raw_same_days": raw_same, "corrected": cor_h,
+            "holdout": {"raw": raw_h, "raw_same_days": raw_same, "corrected": cor_h, "corrected_lag2": cor2_h,
                         "days_without_correction": int(raw_h.get("n", 0) - cor_h.get("n", 0))},
             "live_corrected": core.scores(xlc, config.THRESHOLD),
             "archive_365": {**s365, "skill_ci": [lo, hi], "verdict": core.verdict(s365, lo, hi, config.MIN_PAIRS)},
@@ -380,12 +402,14 @@ def evaluate(st: pd.DataFrame, obs: pd.DataFrame, arch: pd.DataFrame, live: pd.D
     k_cp = sum(h["corrected"]["rmse_fc"] < h["corrected"]["rmse_pers"] for h in hs)
     k_cr = sum(h["corrected"]["rmse_fc"] < h["raw_same_days"]["rmse_fc"] for h in hs)
     k_rp = sum(h["raw"]["rmse_fc"] < h["raw"]["rmse_pers"] for h in hs)
+    k_c2 = sum(h["corrected_lag2"]["rmse_fc"] < h["corrected_lag2"]["rmse_pers"] for h in hs)
 
     def med(key: str, part: str) -> Optional[float]:
         return round(float(pd.Series([h[part][key] for h in hs]).median()), 3) if hs else None
 
     holdout = {"period": list(config.HOLDOUT), "stations": len(hs),
                "raw_beats_persistence": int(k_rp), "corrected_beats_persistence": int(k_cp),
+               "corrected_lag2_beats_persistence": int(k_c2), "median_rmse_corrected_lag2": med("rmse_fc", "corrected_lag2"),
                "corrected_beats_raw": int(k_cr), "median_skill_raw": med("skill", "raw"),
                "median_skill_corrected": med("skill", "corrected"), "median_rmse_raw": med("rmse_fc", "raw_same_days"),
                "median_rmse_corrected": med("rmse_fc", "corrected"),
