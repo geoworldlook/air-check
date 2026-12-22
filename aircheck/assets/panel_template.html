@@ -117,7 +117,8 @@ function kpis(){
   const high = S.filter(s => best(s) !== null && best(s) > T).length;
   const items = [
     [n, 'cities checked every day in ' + D.summary.countries.length + ' countries', ''],
-    [HO.corrected_beats_persistence + ' of ' + HO.stations, 'cities where the <b>corrected</b> forecast beats “tomorrow = today” (hold-out year, method fixed in advance)', 'hl'],
+    [HO.corrected_beats_persistence + ' of ' + HO.stations, 'cities where the <b>corrected</b> forecast beats “tomorrow = today” in the hold-out year (backtest, method fixed in advance; ' +
+      HO.corrected_lag2_beats_persistence + ' of ' + HO.stations + ' with the older measurement that a real forecast for tomorrow has)', 'hl'],
     [HO.raw_beats_persistence + ' of ' + HO.stations, 'cities where the <b>raw</b> Copernicus forecast beats it', ''],
     [f1(HO.median_rmse_corrected) + ' vs ' + f1(HO.median_rmse_raw), 'median error in µg/m³: corrected vs raw forecast (the rule: ' + f1(HO.median_rmse_persistence) + ')', ''],
     [high, 'cities with a high-PM day forecast for tomorrow (above ' + T + ' µg/m³)', ''],
@@ -166,13 +167,15 @@ function bars(s){
 
 function detail(){
   const s = S.find(v => v.id === sel); if (!s) return;
-  const a = s.archive_365, fc = s.forecast, hr = s.holdout.raw_same_days || s.holdout.raw, hc = s.holdout.corrected, l = s.live;
+  const a = s.archive_365, fc = s.forecast, hr = s.holdout.raw_same_days || s.holdout.raw, hc = s.holdout.corrected, h2 = s.holdout.corrected_lag2, l = s.live;
   const rawWords = {better:'The raw Copernicus forecast was already clearly better than the rule “tomorrow will be like today”.',
     worse:'The raw Copernicus forecast was clearly worse than the rule “tomorrow will be like today”.',
     similar:'The raw Copernicus forecast and the rule “tomorrow will be like today” were about equally good.',
     insufficient:'There are too few compared days for a verdict on the raw forecast.'}[a.verdict];
-  const corrWords = hc.n ? (hc.rmse_fc < hc.rmse_pers ? 'After the correction the forecast beats the rule here.' :
-    'Even after the correction the forecast does not beat the rule here.') : '';
+  const corrWords = hc.n ? (hc.rmse_fc < hc.rmse_pers ? 'In the hold-out year (backtest) the corrected forecast beat the rule here' :
+    'Even after the correction the forecast did not beat the rule here in the hold-out year (backtest)') +
+    (h2.n ? '; with the two-day-old measurement used for tomorrow it ' + (h2.rmse_fc < h2.rmse_pers ? 'still beat it' : 'did not beat it') +
+    ' (error ' + f1(h2.rmse_fc) + ' µg/m³).' : '.') : '';
   const tom = best(s);
   let h = '<h2>' + esc(s.city) + ' <span class="muted">(' + s.country + ')</span></h2>' +
     '<div class="muted small">Station ' + esc(s.id) + ' · ' + esc(s.name) + '</div>' +
@@ -227,7 +230,11 @@ function trust(){
     HO.corrected_beats_raw + ' of ' + HO.stations + ' (H-A4: <b>' + HO['H-A4'] + '</b>). ' +
     (HO.days_without_correction ? 'Scores use only the ' + HO.days_corrected + ' station-days with a correction; ' + HO.days_without_correction +
     ' station-days without a fresh station measurement had no correction and are left out (the raw forecast is compared on the same days).' : '') + '</li>' +
-    '<li><b>Archive caveat.</b> The archive holds forecasts with a lead time below one day. A true day-ahead forecast is harder; only the live test measures it.</li>' +
+    '<li><b>Backtest and tomorrow are not the same.</b> The archive holds forecasts with a lead time below one day, and the hold-out year uses the ' +
+    'measurement of the day before. The forecast for tomorrow is issued when today is not over, so it uses the measurement from two days before the target day. ' +
+    'The same hold-out year with that older measurement (computed later, descriptive, not part of the protocol): the corrected forecast beats the rule in ' +
+    HO.corrected_lag2_beats_persistence + ' of ' + HO.stations + ' cities, median error ' + f1(HO.median_rmse_corrected_lag2) + ' instead of ' +
+    f1(HO.median_rmse_corrected) + ' µg/m³. A true day-ahead forecast is harder still; only the live test measures it.</li>' +
     '<li><b>Live tests.</b> Since ' + (D.summary.first_issue || '–') + ' every day-ahead forecast, raw and corrected, is saved on the day it is issued. ' +
     'Raw forecast (protocol A1, ' + t.window[0] + ' to ' + t.window[1] + '): H-A1 <b>' + h1.status + '</b>, H-A2 <b>' + h2.status + '</b>. ' +
     'Corrected forecast (protocol A2, ' + t2.window[0] + ' to ' + t2.window[1] + '): H-A3 <b>' + h3.status + '</b>, H-A4 <b>' + h4.status + '</b>.</li>' +

@@ -51,8 +51,9 @@ def _fc(sid: str, days: pd.DatetimeIndex, salt: int) -> np.ndarray:
 class FakeSources(pipeline.Sources):
     """Atrapa źródeł: te same metody co Sources, bez sieci. `today` przesuwa się między przebiegami."""
 
-    def __init__(self, today: dt.date, stale: bool = False, late: tuple = ()):
+    def __init__(self, today: dt.date, stale: bool = False, late: tuple = (), scale: float = 1.0):
         self.today, self.stale, self.late = today, stale, late      # late: stacje z pomiarami opóźnionymi o 3 dni
+        self.scale = scale                                          # mnożnik prognozy na żywo (0 = same zera)
 
     def _obs(self, sid: str, a: str, b: str) -> pd.DataFrame:
         days = pd.date_range(a, b)
@@ -76,7 +77,7 @@ class FakeSources(pipeline.Sources):
 
     def fc_live(self, stations):
         days = pd.date_range(self.today, periods=4)
-        return pd.concat([pd.DataFrame({"date": days, "station": s, "pm25": _fc(s, days, 1)}) for s in stations["id"]],
+        return pd.concat([pd.DataFrame({"date": days, "station": s, "pm25": self.scale * _fc(s, days, 1)}) for s in stations["id"]],
                          ignore_index=True)
 
     def model_run(self):
@@ -204,6 +205,8 @@ def pipeline_test(work: Path) -> None:
           "korekta zapisana tylko dla prognozy na jutro")
     check(l1.loc[l1["station"] == "XX0004A", "pm25_corr"].isna().all(),
           "brak korekty zapisany jako brak (NaN), nie jako prognoza surowa")
+    check(bad["corrected_lag2"]["n"] > 300 and data["summary"]["holdout"]["corrected_lag2_beats_persistence"] <= 4,
+          "okres odłożony: wariant opisowy z pomiarem sprzed dwóch dni policzony")
     check(bad["raw_same_days"]["n"] == bad["corrected"]["n"] and bad["days_without_correction"] >= 0,
           "okres odłożony: surowa i skorygowana porównane na tych samych dniach")
     obs = pipeline.read_table(P.obs, "obs", ["date"])
@@ -256,6 +259,25 @@ def pipeline_test(work: Path) -> None:
     live = pipeline.read_table(P.forecast, "live", ["issue_date", "date"])
     check(rc == 0 and last.get("warnings") and (live["issue_date"] == pd.Timestamp(day3)).any(),
           "awaria archiwum prognoz: przebieg trwa, prognoza na żywo zapisana, ostrzeżenie w stanie")
+    # drugi przebieg tego samego dnia: nowsza prognoza dostaje nową korektę, a ta sama prognoza zachowuje zapisaną
+    def tomorrow() -> pd.DataFrame:
+        d = pipeline.read_table(P.forecast, "live", ["issue_date", "date"])
+        return d[(d["lead"] == 1) & (d["issue_date"] == pd.Timestamp(day3))].set_index("station")
+
+    first = tomorrow()
+    pipeline.run(work, day3, sources=FakeSources(day3), stations=STATIONS, log=quiet)
+    check(tomorrow()["pm25_corr"].equals(first["pm25_corr"]), "ponowny przebieg bez zmiany prognozy: korekta bez zmian")
+    pipeline.run(work, day3, sources=FakeSources(day3, scale=2.0), stations=STATIONS, log=quiet)
+    newer = tomorrow()
+    check((newer["pm25"] > first["pm25"]).all() and newer["pm25_corr"].notna().all()
+          and newer.loc["XX0001A", "pm25_corr"] > first.loc["XX0001A", "pm25_corr"] + 1, "nowsza prognoza tego samego dnia: korekta policzona od nowa")
+    # same zera od dostawcy: przebieg kończy się błędem, wcześniejsza prognoza z tego dnia i panel zostają
+    stamp = (P.showcase / "aircheck_data.json").read_bytes()
+    rc = pipeline.run(work, day3, sources=FakeSources(day3, scale=0.0), stations=STATIONS, log=quiet)
+    check(rc == 1 and tomorrow().equals(newer) and (P.showcase / "aircheck_data.json").read_bytes() == stamp,
+          "prognoza równa zeru odrzucona: tabela i panel bez zmian")
+    check(len(pipeline.drop_invalid(pd.DataFrame({"pm25": [0.0, -1.0, float("nan"), 0.95]}), "test", quiet)) == 1,
+          "prognoza: zero, wartość ujemna i brak odrzucone")
     # bramka jakości: nieświeże pomiary zatrzymują publikację i nie ruszają panelu
     before = (P.showcase / "aircheck_data.json").read_bytes()
     late = end + dt.timedelta(days=40)

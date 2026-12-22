@@ -31,6 +31,7 @@ prognozę poprawioną. Nie mówimy nic o zdrowiu ani o normach prawnych.
 | H-A3: prognoza skorygowana lepsza od reguły w co najmniej 2/3 stacji (okres odłożony) | 27 z 27 | potwierdzona (A2) |
 | H-A4: prognoza skorygowana lepsza od surowej w co najmniej 2/3 stacji (okres odłożony) | 27 z 27 | potwierdzona (A2) |
 | Prognoza surowa wobec reguły, okres odłożony | lepsza w 13 z 27 | opisowy |
+| Prognoza skorygowana z pomiarem sprzed dwóch dni (jak w prognozie na jutro), okres odłożony | lepsza w 25 z 27, mediana błędu 4,7 µg/m³ | opisowy, policzony 2026-12-22 |
 | Prognoza surowa, ostatnie 365 dni, werdykt z przedziałem ufności | lepsza w 9, bez różnicy w 11, gorsza w 7 | opisowy |
 | Zawyżenie prognozy surowej zimą | Milano +19; Katowice +12; Warszawa +9; Torino +7 µg/m³ | opisowy |
 | H-A1, H-A2: prognoza surowa na jutro, test na żywo | w toku do 2027-02-13 | protokół A1 |
@@ -78,7 +79,7 @@ prognozę poprawioną. Nie mówimy nic o zdrowiu ani o normach prawnych.
 | Przejście przez jeden dzień systemu | `docs/PRZEWODNIK.md` |
 | Uruchomienie i co robić przy błędzie | `docs/URUCHOMIENIE_LOKALNE.md` |
 | Protokół i odstępstwa: prognoza surowa | `docs/evidence/A1_protokol_prognozy.md`, `docs/evidence/A1_odstepstwa.md` |
-| Protokół i wyniki: prognoza skorygowana | `docs/evidence/A2_protokol_korekta.md`, `docs/evidence/A2_wyniki.md`, `docs/evidence/A2_wybor_korekty.csv` |
+| Protokół i wyniki: prognoza skorygowana | `docs/evidence/A2_protokol_korekta.md`, `docs/evidence/A2_odstepstwa.md`, `docs/evidence/A2_wyniki.md`, `docs/evidence/A2_wybor_korekty.csv` |
 | Przegląd stacji i przykład eksploracyjny | `docs/evidence/A0_przeglad_stacji.md` |
 | Plan wdrożenia | `docs/plans/Plan_v1_air_check.md` |
 | Zmiany wersji | `CHANGELOG.md` |

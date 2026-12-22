@@ -18,3 +18,14 @@ z datą i powodem.
 - **Co:** `stations.csv` zawiera tylko stacje przyjęte. Lista miast odrzuconych z powodami została w
   `A0_przeglad_stacji.md`.
 - **Skutek dla testu:** żaden; miasta odrzucone nigdy nie wchodziły do testu.
+
+## 2026-12-22: „jutro” z przebiegu modelu z poprzedniego dnia
+
+- **Co:** w 8 dniach wydania z okna testu (2026-12-01, od 2026-12-09 do 2026-12-14 i 2026-12-22 według stanu z rana)
+  ostatni zapis pochodzi z przebiegu CAMS z poprzedniego dnia, bo GitHub uruchomił potok przed publikacją nowego.
+  Prognoza na jutro ma wtedy wyprzedzenie o dobę dłuższe niż w pozostałe dni.
+- **Zgodność z protokołem:** prognoza jest pobrana i zapisana w dniu D − 1, więc reguła jest spełniona. Dni nie są
+  jednak jednorodne, dlatego przy werdykcie podamy opisowo wynik także bez nich. Kolumna `model_run` w `live_RRRR.csv`
+  pozwala je wskazać.
+- **Zera od dostawcy:** 2026-12-15 dwa poranne przebiegi zapisały prognozę 0,0 µg/m³ dla wszystkich stacji. Trzeci
+  przebieg zastąpił ją właściwą, więc test prognozy surowej na tym nie traci. Od wersji 1.5.2 zera są odrzucane.
