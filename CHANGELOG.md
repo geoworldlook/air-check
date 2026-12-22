@@ -2,6 +2,12 @@
 
 Versions follow semantic versioning (major.minor.patch).
 
+## 1.5.3 - 2026-12-22
+
+- **Panel on a phone.** The page was about 650 px wide on a 390 px screen, because the table of the selected city pushed
+  the layout apart. It now fits the screen. On a computer the same table no longer sticks out of its card.
+  Layout only; data, calculations and texts unchanged.
+
 ## 1.5.2 - 2026-12-22
 
 - **Zero forecasts are rejected.** On 2026-12-15 the provider returned 0.0 µg/m³ for every station and two runs
