@@ -24,7 +24,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .kpi .v{font-size:26px;font-weight:700}.kpi .l{color:var(--muted);font-size:13px}
 .kpi.hl{border-color:var(--brand);background:var(--brand-l)}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}  /* minmax(0,…): szeroka tabela nie rozpycha strony na telefonie */
 #map{height:520px;border-radius:10px;border:1px solid var(--line)}
 h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px}
 .big{font-size:34px;font-weight:700}.unit{font-size:14px;color:var(--muted);font-weight:400}
@@ -35,6 +35,8 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--brand-l)}tbody tr.sel{background:var(--brand-l)}
 .scroll{overflow:auto;max-height:560px}
+#detail th,#detail td:first-child{white-space:normal}  /* tabela mieści się w karcie */
+@media(max-width:600px){#detail th,#detail td{padding-left:4px;padding-right:4px}}
 svg[role="img"]{display:block;width:100%;height:auto}  /* tylko wykresy; nie warstwa znaczników Leaflet */
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0}
 .sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
@@ -187,12 +189,12 @@ function detail(){
     (s.latest_obs && s.latest_obs.pm25 !== null ? '<div class="small" style="margin-top:4px"><b>' + f1(s.latest_obs.pm25) +
       ' µg/m³</b> measured at the station on ' + s.latest_obs.date + ' (daily mean)</div>' : '') +
     '<h3>How far to trust it here</h3><p style="margin:0 0 6px">' + rawWords + ' ' + corrWords + '</p>';
-  if (hc.n) h += '<table><thead><tr><th>Hold-out year</th><th></th><th>Raw forecast</th><th>Corrected</th><th>“Tomorrow = today”</th></tr></thead><tbody>' +
+  if (hc.n) h += '<div style="overflow-x:auto"><table><thead><tr><th>Hold-out year</th><th></th><th>Raw forecast</th><th>Corrected</th><th>“Tomorrow = today”</th></tr></thead><tbody>' +
     '<tr><td>Typical error (RMSE), µg/m³</td><td></td><td>' + f1(hr.rmse_fc) + '</td><td class="good">' + f1(hc.rmse_fc) + '</td><td>' + f1(hc.rmse_pers) + '</td></tr>' +
     '<tr><td>Skill against the rule</td><td></td><td>' + f2(hr.skill) + '</td><td class="good">' + f2(hc.skill) + '</td><td>0.00</td></tr>' +
     '<tr><td>Average bias, µg/m³</td><td></td><td>' + f1(hr.bias) + '</td><td>' + f1(hc.bias) + '</td><td>–</td></tr>' +
     '<tr><td>Hit score for high-PM days (' + hc.exceed_days + ' days)</td><td></td><td>' + f2(hr.csi_fc) + '</td><td>' + f2(hc.csi_fc) + '</td><td>' + f2(hc.csi_pers) + '</td></tr>' +
-    '<tr><td>Days compared</td><td></td><td>' + hr.n + '</td><td>' + hc.n + '</td><td>' + hc.n + '</td></tr></tbody></table>';
+    '<tr><td>Days compared</td><td></td><td>' + hr.n + '</td><td>' + hc.n + '</td><td>' + hc.n + '</td></tr></tbody></table></div>';
   h += '<h3>Last ' + s.chart.dates.length + ' days</h3>' + chart(s) +
     '<h3>Days above ' + T + ' µg/m³ per year (measured)</h3>' + bars(s) +
     '<p class="muted small" style="margin:8px 0 0">Live day-ahead forecasts compared so far: ' + (l.n || 0) + ' days. ' +

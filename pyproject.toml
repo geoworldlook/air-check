@@ -1,6 +1,6 @@
 [project]
 name = "aircheck"
-version = "1.5.2"
+version = "1.5.3"
 description = "Is the Copernicus (CAMS) air-quality forecast right in my city? Daily check against official stations"
 readme = "README.md"
 license = {file = "LICENSE"}
